@@ -1,0 +1,138 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Permission;
+use Illuminate\Database\Seeder;
+
+class PermissionSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $permissions = [
+            [
+                'name' => 'View Users',
+                'slug' => 'users.view',
+                'description' => 'View system users.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Create Users',
+                'slug' => 'users.create',
+                'description' => 'Create new system users.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Edit Users',
+                'slug' => 'users.edit',
+                'description' => 'Edit existing system users.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Delete Users',
+                'slug' => 'users.delete',
+                'description' => 'Delete system users.',
+                'is_system' => true,
+            ],
+
+            [
+                'name' => 'View Roles',
+                'slug' => 'roles.view',
+                'description' => 'View roles and assigned permissions.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Manage Roles',
+                'slug' => 'roles.manage',
+                'description' => 'Create, edit, and manage roles.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Manage Permissions',
+                'slug' => 'permissions.manage',
+                'description' => 'Create, edit, delete, and assign permissions.',
+                'is_system' => true,
+            ],
+
+            [
+                'name' => 'View Integrations',
+                'slug' => 'integrations.view',
+                'description' => 'View connected Agile platform integrations.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Manage Integrations',
+                'slug' => 'integrations.manage',
+                'description' => 'Configure and synchronize Agile platform integrations.',
+                'is_system' => true,
+            ],
+
+            [
+                'name' => 'View Projects',
+                'slug' => 'projects.view',
+                'description' => 'View synchronized projects.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'View User Stories',
+                'slug' => 'user-stories.view',
+                'description' => 'View synchronized user stories.',
+                'is_system' => true,
+            ],
+
+            [
+                'name' => 'Run Risk Assessment',
+                'slug' => 'risk-assessments.run',
+                'description' => 'Run AI risk assessments for user stories.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'View Risk Assessments',
+                'slug' => 'risk-assessments.view',
+                'description' => 'View AI risk assessment results.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Review Risk Assessments',
+                'slug' => 'risk-assessments.review',
+                'description' => 'Review, approve, reject, or modify risk assessments.',
+                'is_system' => true,
+            ],
+
+            [
+                'name' => 'Manage Mitigations',
+                'slug' => 'mitigations.manage',
+                'description' => 'Create and update mitigation recommendations.',
+                'is_system' => true,
+            ],
+
+            [
+                'name' => 'View Risk Dashboard',
+                'slug' => 'dashboard.risks.view',
+                'description' => 'View risk dashboard and risk matrix.',
+                'is_system' => true,
+            ],
+
+            [
+                'name' => 'Generate Reports',
+                'slug' => 'reports.generate',
+                'description' => 'Generate and export risk reports.',
+                'is_system' => true,
+            ],
+
+            [
+                'name' => 'View Audit Log',
+                'slug' => 'audit.view',
+                'description' => 'View system audit and governance history.',
+                'is_system' => true,
+            ],
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::updateOrCreate(
+                ['slug' => $permission['slug']],
+                $permission
+            );
+        }
+    }
+}
