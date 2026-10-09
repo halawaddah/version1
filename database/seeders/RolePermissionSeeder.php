@@ -14,7 +14,7 @@ class RolePermissionSeeder extends Seeder
         |--------------------------------------------------------------------------
         | Administrator
         |--------------------------------------------------------------------------
-        | Administrator currently receives permissions required for
+        | Administrator receives permissions required for
         | Sprint 1 and Sprint 2 only.
         */
 
@@ -37,6 +37,12 @@ class RolePermissionSeeder extends Seeder
             // Sprint 1 - Projects & User Stories
             'projects.view',
             'user-stories.view',
+
+            // Sprint 2 - AI Model Configuration
+            'ai-model-config.manage',
+
+            // Sprint 2 - Prompt Management
+            'prompt-templates.manage',
 
             // Sprint 2 - AI Risk Assessment
             'risk-assessments.run',
@@ -80,7 +86,7 @@ class RolePermissionSeeder extends Seeder
             'projects.view',
             'user-stories.view',
 
-            // Sprint 2
+            // Sprint 2 - AI Risk Assessment
             'risk-assessments.run',
             'risk-assessments.view',
         ]);
@@ -95,7 +101,7 @@ class RolePermissionSeeder extends Seeder
             'projects.view',
             'user-stories.view',
 
-            // Sprint 2
+            // Sprint 2 - AI Risk Assessment
             'risk-assessments.run',
             'risk-assessments.view',
 
@@ -124,7 +130,7 @@ class RolePermissionSeeder extends Seeder
             'projects.view',
             'user-stories.view',
 
-            // Sprint 2
+            // Sprint 2 - AI Risk Assessment
             'risk-assessments.view',
 
             /*
@@ -151,7 +157,7 @@ class RolePermissionSeeder extends Seeder
             'projects.view',
             'user-stories.view',
 
-            // Sprint 2
+            // Sprint 2 - AI Risk Assessment
             'risk-assessments.view',
 
             /*
@@ -175,7 +181,7 @@ class RolePermissionSeeder extends Seeder
             'projects.view',
             'user-stories.view',
 
-            // Sprint 2
+            // Sprint 2 - AI Risk Assessment
             'risk-assessments.view',
 
             /*

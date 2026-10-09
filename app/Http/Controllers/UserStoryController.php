@@ -84,11 +84,37 @@ class UserStoryController extends Controller
         $userStory->load([
             'project',
             'integration',
+            'riskAssessments.creator',
+            'latestRiskAssessment.findings',
+            'latestRiskAssessment.dimensionResults',
+            'latestRiskAssessment.creator',
+            'latestRiskAssessment.aiModelConfig',
+            'latestRiskAssessment.promptTemplateVersion',
         ]);
 
-        return view(
-            'user-stories.show',
-            compact('userStory')
-        );
+        $latestAssessment = $userStory->latestRiskAssessment;
+
+        $assessmentHistory = $userStory->riskAssessments;
+
+        $dimensionLabels = [
+            'technical_complexity' => 'Technical Complexity',
+            'requirement_clarity' => 'Requirement Clarity',
+            'dependency_risk' => 'Dependency Risk',
+            'security_risk' => 'Security Risk',
+            'performance_risk' => 'Performance Risk',
+            'business_impact' => 'Business Impact',
+        ];
+
+        $dimensionResults = $latestAssessment
+            ? $latestAssessment->dimensionResults->keyBy('dimension')
+            : collect();
+
+        return view('user-stories.show', compact(
+            'userStory',
+            'latestAssessment',
+            'assessmentHistory',
+            'dimensionLabels',
+            'dimensionResults'
+        ));
     }
 }

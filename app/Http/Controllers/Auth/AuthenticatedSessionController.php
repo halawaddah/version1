@@ -28,21 +28,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $user = $request->user();
-
-        $routeName = match ($user->role) {
-            'admin' => 'admin',
-
-            'system-analyst',
-            'scrum-master',
-            'product-owner',
-            'developer',
-            'user' => 'dashboard',
-
-            default => 'dashboard',
-        };
-
-        return redirect()->route($routeName);
+        return redirect()->route('dashboard');
     }
 
     /**

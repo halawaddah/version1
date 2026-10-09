@@ -67,7 +67,12 @@ class SyncTaigaUserStories extends Command
         $stories = $client->userStories($integration);
 
         foreach ($stories as $payload) {
-            $storyData = $mapper->mapUserStory($payload);
+            $details = $client->userStory(
+                $integration,
+                (int) $payload['id']
+            );
+
+            $storyData = $mapper->mapUserStory($details);
 
             $syncService->sync(
                 $integration,

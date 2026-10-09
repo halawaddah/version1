@@ -1,6 +1,5 @@
-<?php
 
-namespace Tests\Feature\Auth;
+<?php
 
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
@@ -37,8 +36,12 @@ class EmailVerificationTest extends TestCase
         $response = $this->actingAs($user)->get($verificationUrl);
 
         Event::assertDispatched(Verified::class);
+
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+
+        $response->assertRedirect(
+            route('dashboard', absolute: false).'?verified=1'
+        );
     }
 
     public function test_email_is_not_verified_with_invalid_hash(): void
@@ -51,7 +54,26 @@ class EmailVerificationTest extends TestCase
             ['id' => $user->id, 'hash' => sha1('wrong-email')]
         );
 
-        $this->actingAs($user)->get($verificationUrl);
+        $response = $this->actingAs($user)->get($verificationUrl);
+
+        $response->assertForbidden();
+
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_email_is_not_verified_with_expired_link(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->subMinute(),
+            ['id' => $user->id, 'hash' => sha1($user->email)]
+        );
+
+        $response = $this->actingAs($user)->get($verificationUrl);
+
+        $response->assertForbidden();
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }

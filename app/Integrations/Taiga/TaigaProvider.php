@@ -38,10 +38,17 @@ class TaigaProvider implements AgileProviderInterface
     public function userStories(Integration $integration): array
     {
         $payloads = $this->client->userStories($integration);
+        $stories = [];
 
-        return array_map(
-            fn (array $payload): UserStoryData => $this->mapper->mapUserStory($payload),
-            $payloads
-        );
+        foreach ($payloads as $payload) {
+            $details = $this->client->userStory(
+                $integration,
+                (int) $payload['id']
+            );
+
+            $stories[] = $this->mapper->mapUserStory($details);
+        }
+
+        return $stories;
     }
 }

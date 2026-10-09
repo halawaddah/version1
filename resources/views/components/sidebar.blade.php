@@ -1,533 +1,495 @@
+@php
+    $user = auth()->user();
+
+    /*
+    |--------------------------------------------------------------------------
+    | Navigation Visibility
+    |--------------------------------------------------------------------------
+    |
+    | Keep permission and route checks in one place so the navigation markup
+    | remains readable and consistent.
+    |
+    */
+
+    $canViewProjects = Route::has('projects.index')
+        && $user?->hasPermission('projects.view');
+
+    $canViewUserStories = Route::has('user-stories.index')
+        && $user?->hasPermission('user-stories.view');
+
+    $canViewRiskAssessments = Route::has('risk-assessments.index')
+        && $user?->hasPermission('risk-assessments.view');
+
+    $canViewIntegrations = Route::has('integrations.index')
+        && $user?->hasPermission('integrations.view');
+
+    $canManageAiModels = Route::has('admin.ai-model-configs.index')
+        && $user?->hasPermission('ai-model-config.manage');
+
+    $canManagePromptTemplates = Route::has('admin.prompt-templates.index')
+        && $user?->hasPermission('prompt-templates.manage');
+
+    $canViewUsers = Route::has('admin.users.index')
+        && $user?->hasPermission('users.view');
+
+    $canViewRoles = Route::has('admin.roles.index')
+        && $user?->hasPermission('roles.view');
+
+    $canManagePermissions = Route::has('admin.permissions.index')
+        && $user?->hasPermission('permissions.manage');
+
+    $showAdministration = $canManageAiModels
+        || $canManagePromptTemplates
+        || $canViewUsers
+        || $canViewRoles
+        || $canManagePermissions;
+
+    $rolesPermissionsUrl = $canViewRoles
+        ? route('admin.roles.index')
+        : ($canManagePermissions
+            ? route('admin.permissions.index')
+            : null);
+@endphp
+
 <aside
     x-cloak
     x-show="sidebarOpen"
-
-    x-transition:enter="transition ease-out duration-300"
+    x-transition:enter="transition-transform duration-300 ease-out"
     x-transition:enter-start="-translate-x-full"
     x-transition:enter-end="translate-x-0"
-
-    x-transition:leave="transition ease-in duration-200"
+    x-transition:leave="transition-transform duration-200 ease-in"
     x-transition:leave-start="translate-x-0"
     x-transition:leave-end="-translate-x-full"
-
     class="
         fixed inset-y-0 left-0 z-50
         flex w-72 shrink-0 flex-col
-        border-r border-slate-800
+        border-r border-slate-800/80
         bg-slate-950 text-white
-        lg:static
+        shadow-2xl shadow-slate-950/20
+        lg:static lg:z-auto lg:shadow-none
     "
+    aria-label="Main navigation"
 >
-
-    {{-- ========================================================= --}}
-    {{-- Brand / Logo                                              --}}
-    {{-- ========================================================= --}}
-
+    {{-- ============================================================
+        Brand
+    ============================================================ --}}
     <div
         class="
-            flex h-20 items-center justify-between
-            border-b border-slate-800 px-5
+            flex h-20 shrink-0 items-center justify-between
+            border-b border-slate-800/80
+            px-5
         "
     >
-
         <a
             href="{{ route('dashboard') }}"
-            class="flex min-w-0 items-center gap-3"
+            class="
+                group flex min-w-0 items-center gap-3
+                rounded-xl
+                focus:outline-none
+                focus:ring-2
+                focus:ring-indigo-400
+                focus:ring-offset-2
+                focus:ring-offset-slate-950
+            "
+            aria-label="Go to dashboard"
         >
-
             <div
                 class="
-                    flex h-11 w-11 shrink-0 items-center justify-center
+                    flex h-11 w-11 shrink-0
+                    items-center justify-center
                     rounded-xl
-                    bg-gradient-to-br from-indigo-500 to-violet-600
-                    font-bold text-white
+                    bg-gradient-to-br
+                    from-indigo-500 to-violet-600
+                    text-sm font-bold tracking-tight
+                    text-white
                     shadow-lg shadow-indigo-950/30
+                    transition duration-200
+                    group-hover:scale-[1.03]
                 "
+                aria-hidden="true"
             >
                 AI
             </div>
 
             <div class="min-w-0">
-
-                <div class="truncate font-bold text-white">
+                <p
+                    class="
+                        truncate text-sm font-bold
+                        tracking-tight text-white
+                    "
+                >
                     Risk Intelligence
-                </div>
+                </p>
 
-                <div class="truncate text-xs text-slate-400">
+                <p
+                    class="
+                        mt-0.5 truncate
+                        text-xs font-medium
+                        text-slate-400
+                    "
+                >
                     User Story Assessment
-                </div>
-
+                </p>
             </div>
-
         </a>
 
-
-        {{-- Close Sidebar --}}
+        {{-- Mobile Close --}}
         <button
             type="button"
             @click="sidebarOpen = false"
             class="
-                flex h-9 w-9 items-center justify-center
+                inline-flex h-9 w-9 shrink-0
+                items-center justify-center
                 rounded-lg text-slate-400
-                transition
-                hover:bg-slate-800 hover:text-white
+                transition duration-200
+                hover:bg-slate-800
+                hover:text-white
+                focus:outline-none
+                focus:ring-2
+                focus:ring-indigo-400
+                lg:hidden
             "
-            aria-label="Close sidebar"
+            aria-label="Close navigation"
         >
-            ✕
+            <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+            </svg>
         </button>
-
     </div>
 
-
-    {{-- ========================================================= --}}
-    {{-- Navigation                                                --}}
-    {{-- ========================================================= --}}
-
-    <nav class="flex-1 overflow-y-auto px-4 py-6">
-
-
-        {{-- ===================================================== --}}
-        {{-- Section 1: Workspace - Sprint 1                       --}}
-        {{-- ===================================================== --}}
-
-        <div
-            class="
-                mb-2 px-3
-                text-xs font-semibold uppercase
-                tracking-wider text-slate-500
-            "
-        >
-            Workspace
-        </div>
-
-        <div class="space-y-1">
-
-
-            {{-- Dashboard --}}
-            <a
-                href="{{ route('dashboard') }}"
+    {{-- ============================================================
+        Navigation
+    ============================================================ --}}
+    <nav
+        class="
+            min-h-0 flex-1
+            overflow-y-auto
+            px-4 py-5
+        "
+    >
+        {{-- Workspace --}}
+        <div>
+            <p
                 class="
-                    flex items-center gap-3
-                    rounded-xl px-3 py-3
-                    text-sm font-medium
-                    transition
-
-                    {{ request()->routeIs('dashboard')
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                    }}
+                    mb-2 px-3
+                    text-[11px] font-semibold
+                    uppercase tracking-[0.14em]
+                    text-slate-500
                 "
             >
-                <span class="text-lg">
-                    ▦
-                </span>
-
-                <span>
-                    Dashboard
-                </span>
-            </a>
-
-
-            {{-- Projects --}}
-            @if(
-                Route::has('projects.index')
-                && auth()->user()?->hasPermission('projects.view')
-            )
-
-                <a
-                    href="{{ route('projects.index') }}"
-                    class="
-                        flex items-center gap-3
-                        rounded-xl px-3 py-3
-                        text-sm font-medium
-                        transition
-
-                        {{ request()->routeIs('projects.*')
-                            ? 'bg-indigo-600 text-white'
-                            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                        }}
-                    "
-                >
-                    <span class="text-lg">
-                        ▣
-                    </span>
-
-                    <span>
-                        Projects
-                    </span>
-                </a>
-
-            @endif
-
-
-            {{-- User Stories --}}
-            @if(
-                Route::has('user-stories.index')
-                && auth()->user()?->hasPermission('user-stories.view')
-            )
-
-                <a
-                    href="{{ route('user-stories.index') }}"
-                    class="
-                        flex items-center gap-3
-                        rounded-xl px-3 py-3
-                        text-sm font-medium
-                        transition
-
-                        {{ request()->routeIs('user-stories.*')
-                            ? 'bg-indigo-600 text-white'
-                            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                        }}
-                    "
-                >
-                    <span class="text-lg">
-                        ☷
-                    </span>
-
-                    <span>
-                        User Stories
-                    </span>
-                </a>
-
-            @endif
-
-        </div>
-
-
-        {{-- ===================================================== --}}
-        {{-- Section 2: Risk Management - Sprint 2                 --}}
-        {{-- ===================================================== --}}
-
-        @if(
-            auth()->user()?->hasPermission('risk-assessments.view')
-            || auth()->user()?->hasPermission('risk-assessments.run')
-        )
-
-            <div
-                class="
-                    mb-2 mt-8 px-3
-                    text-xs font-semibold uppercase
-                    tracking-wider text-slate-500
-                "
-            >
-                Risk Management
-            </div>
-
+                Workspace
+            </p>
 
             <div class="space-y-1">
-
-
-                {{-- Risk Assessments - Sprint 2 --}}
-                @if(Route::has('risk-assessments.index'))
-
-                    <a
-                        href="{{ route('risk-assessments.index') }}"
-                        class="
-                            flex items-center gap-3
-                            rounded-xl px-3 py-3
-                            text-sm font-medium
-                            transition
-
-                            {{ request()->routeIs('risk-assessments.*')
-                                ? 'bg-indigo-600 text-white'
-                                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                            }}
-                        "
+                {{-- Dashboard --}}
+                <x-sidebar-link
+                    :href="route('dashboard')"
+                    :active="request()->routeIs('dashboard')"
+                    label="Dashboard"
+                >
+                    <svg
+                        class="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
                     >
-                        <span class="text-lg">
-                            ◈
-                        </span>
+                        <rect x="3" y="3" width="7" height="7" rx="2" />
+                        <rect x="14" y="3" width="7" height="7" rx="2" />
+                        <rect x="3" y="14" width="7" height="7" rx="2" />
+                        <rect x="14" y="14" width="7" height="7" rx="2" />
+                    </svg>
+                </x-sidebar-link>
 
-                        <span>
-                            Risk Assessments
-                        </span>
-                    </a>
-
-                @else
-
-                    <div
-                        class="
-                            flex cursor-not-allowed items-center gap-3
-                            rounded-xl px-3 py-3
-                            text-sm text-slate-600
-                        "
-                        title="This feature belongs to Sprint 2 and is not implemented yet."
+                {{-- Projects --}}
+                @if($canViewProjects)
+                    <x-sidebar-link
+                        :href="route('projects.index')"
+                        :active="request()->routeIs('projects.*')"
+                        label="Projects"
                     >
-                        <span class="text-lg">
-                            ◈
-                        </span>
-
-                        <span class="flex-1">
-                            Risk Assessments
-                        </span>
-
-                        <span
-                            class="
-                                rounded-full bg-slate-800
-                                px-2 py-0.5
-                                text-[10px] font-semibold
-                                text-slate-500
-                            "
+                        <svg
+                            class="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
                         >
-                            Soon
-                        </span>
-                    </div>
-
+                            <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z" />
+                        </svg>
+                    </x-sidebar-link>
                 @endif
 
-
-                {{--
-                =========================================================
-                Sprint 3 - Hidden Until EPC-03 Implementation
-                =========================================================
-
-                Risk Matrix must NOT appear in the current interfaces.
-
-                When Sprint 3 starts, the Risk Matrix navigation item
-                will be implemented here.
-
-                =========================================================
-                --}}
-
-            </div>
-
-        @endif
-
-
-        {{-- ===================================================== --}}
-        {{-- Section 3: Connections - Sprint 1                     --}}
-        {{-- ===================================================== --}}
-
-        @if(
-            Route::has('integrations.index')
-            && auth()->user()?->hasPermission('integrations.view')
-        )
-
-            <div
-                class="
-                    mb-2 mt-8 px-3
-                    text-xs font-semibold uppercase
-                    tracking-wider text-slate-500
-                "
-            >
-                Connections
-            </div>
-
-
-            <div class="space-y-1">
-
-                <a
-                    href="{{ route('integrations.index') }}"
-                    class="
-                        flex items-center gap-3
-                        rounded-xl px-3 py-3
-                        text-sm font-medium
-                        transition
-
-                        {{ request()->routeIs('integrations.*')
-                            ? 'bg-indigo-600 text-white'
-                            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                        }}
-                    "
-                >
-                    <span class="text-lg">
-                        ↔
-                    </span>
-
-                    <span>
-                        Integrations
-                    </span>
-                </a>
-
-            </div>
-
-        @endif
-
-
-        {{-- ===================================================== --}}
-        {{-- Section 4: Administration - Sprint 1                  --}}
-        {{-- ===================================================== --}}
-
-        @if(
-            auth()->user()?->hasPermission('users.view')
-            || auth()->user()?->hasPermission('roles.view')
-            || auth()->user()?->hasPermission('permissions.manage')
-        )
-
-            <div
-                class="
-                    mb-2 mt-8 px-3
-                    text-xs font-semibold uppercase
-                    tracking-wider text-slate-500
-                "
-            >
-                Administration
-            </div>
-
-
-            <div class="space-y-1">
-
-
-                {{-- Users --}}
-                @if(
-                    Route::has('admin.users.index')
-                    && auth()->user()?->hasPermission('users.view')
-                )
-
-                    <a
-                        href="{{ route('admin.users.index') }}"
-                        class="
-                            flex items-center gap-3
-                            rounded-xl px-3 py-3
-                            text-sm font-medium
-                            transition
-
-                            {{ request()->routeIs('admin.users.*')
-                                ? 'bg-indigo-600 text-white'
-                                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                            }}
-                        "
+                {{-- User Stories --}}
+                @if($canViewUserStories)
+                    <x-sidebar-link
+                        :href="route('user-stories.index')"
+                        :active="request()->routeIs('user-stories.*')"
+                        label="User Stories"
                     >
-                        <span class="text-lg">
-                            👥
-                        </span>
-
-                        <span>
-                            Users
-                        </span>
-                    </a>
-
+                        <svg
+                            class="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M9 6h11" />
+                            <path d="M9 12h11" />
+                            <path d="M9 18h11" />
+                            <path d="M4 6h.01" />
+                            <path d="M4 12h.01" />
+                            <path d="M4 18h.01" />
+                        </svg>
+                    </x-sidebar-link>
                 @endif
-
-
-                {{-- Roles & Permissions --}}
-                @if(
-                    Route::has('admin.roles.index')
-                    && auth()->user()?->hasPermission('roles.view')
-                )
-
-                    <a
-                        href="{{ route('admin.roles.index') }}"
-                        class="
-                            flex items-center gap-3
-                            rounded-xl px-3 py-3
-                            text-sm font-medium
-                            transition
-
-                            {{ request()->routeIs('admin.roles.*')
-                                || request()->routeIs('admin.permissions.*')
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                            }}
-                        "
-                    >
-                        <span class="text-lg">
-                            🔐
-                        </span>
-
-                        <span>
-                            Roles & Permissions
-                        </span>
-                    </a>
-
-                @endif
-
             </div>
+        </div>
 
-        @endif
-
-
-        {{--
-        =========================================================
-        Future Navigation - Hidden
-        =========================================================
-
-        Sprint 3:
-        - Risk Matrix
-        - Risk Dashboard
-        - Mitigations
-        - Reports
-
-        Sprint 4:
-        - AI Review
-        - Human Validation
-        - Audit Trail
-
-        Sprint 5:
-        - Monitoring
-        - System Logs
-
-        =========================================================
-        --}}
-
-    </nav>
-
-
-    {{-- ========================================================= --}}
-    {{-- Current User                                              --}}
-    {{-- ========================================================= --}}
-
-    <div class="border-t border-slate-800 p-4">
-
-        <a
-            href="{{ route('profile.edit') }}"
-            class="
-                flex items-center gap-3
-                rounded-xl p-3
-                transition
-                hover:bg-slate-800
-            "
-        >
-
-            {{-- User Avatar --}}
-            <div
-                class="
-                    flex h-10 w-10 shrink-0
-                    items-center justify-center
-                    rounded-full
-                    bg-gradient-to-br
-                    from-indigo-500 to-violet-600
-                    font-bold text-white
-                "
-            >
-                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-            </div>
-
-
-            {{-- User Information --}}
-            <div class="min-w-0 flex-1">
-
-                <div
+        {{-- Risk Management --}}
+        @if($canViewRiskAssessments)
+            <div class="mt-7">
+                <p
                     class="
-                        truncate
-                        text-sm font-semibold
-                        text-white
-                    "
-                >
-                    {{ auth()->user()->name }}
-                </div>
-
-                <div
-                    class="
-                        truncate
-                        text-xs capitalize
+                        mb-2 px-3
+                        text-[11px] font-semibold
+                        uppercase tracking-[0.14em]
                         text-slate-500
                     "
                 >
-                    {{ str_replace('-', ' ', auth()->user()->role) }}
+                    Risk Management
+                </p>
+
+                <div class="space-y-1">
+                    <x-sidebar-link
+                        :href="route('risk-assessments.index')"
+                        :active="request()->routeIs('risk-assessments.*')"
+                        label="Risk Assessments"
+                    >
+                        <svg
+                            class="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M12 3 3.5 7.5v5c0 4.8 3.3 7.8 8.5 9.5 5.2-1.7 8.5-4.7 8.5-9.5v-5z" />
+                            <path d="M12 8v5" />
+                            <path d="M12 17h.01" />
+                        </svg>
+                    </x-sidebar-link>
                 </div>
-
             </div>
+        @endif
 
+        {{-- Connections --}}
+        @if($canViewIntegrations)
+            <div class="mt-7">
+                <p
+                    class="
+                        mb-2 px-3
+                        text-[11px] font-semibold
+                        uppercase tracking-[0.14em]
+                        text-slate-500
+                    "
+                >
+                    Connections
+                </p>
 
-            {{-- Profile Arrow --}}
-            <span class="text-slate-600">
-                ›
-            </span>
+                <div class="space-y-1">
+                    <x-sidebar-link
+                        :href="route('integrations.index')"
+                        :active="request()->routeIs('integrations.*')"
+                        label="Integrations"
+                    >
+                        <svg
+                            class="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M8 12h8" />
+                            <path d="m13 9 3 3-3 3" />
+                            <path d="M16 5h2a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-2" />
+                            <path d="M8 19H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h2" />
+                        </svg>
+                    </x-sidebar-link>
+                </div>
+            </div>
+        @endif
 
-        </a>
+        {{-- Administration --}}
+        @if($showAdministration)
+            <div class="mt-7">
+                <p
+                    class="
+                        mb-2 px-3
+                        text-[11px] font-semibold
+                        uppercase tracking-[0.14em]
+                        text-slate-500
+                    "
+                >
+                    Administration
+                </p>
 
-    </div>
+                <div class="space-y-1">
+                    {{-- AI Configuration --}}
+                    @if($canManageAiModels)
+                        <x-sidebar-link
+                            :href="route('admin.ai-model-configs.index')"
+                            :active="request()->routeIs('admin.ai-model-configs.*')"
+                            label="AI Configuration"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M12 3v3" />
+                                <path d="M12 18v3" />
+                                <path d="M3 12h3" />
+                                <path d="M18 12h3" />
+                                <path d="m5.6 5.6 2.1 2.1" />
+                                <path d="m16.3 16.3 2.1 2.1" />
+                                <path d="m18.4 5.6-2.1 2.1" />
+                                <path d="m7.7 16.3-2.1 2.1" />
+                                <circle cx="12" cy="12" r="4" />
+                            </svg>
+                        </x-sidebar-link>
+                    @endif
 
+                    {{-- Prompt Templates --}}
+                    @if($canManagePromptTemplates)
+                        <x-sidebar-link
+                            :href="route('admin.prompt-templates.index')"
+                            :active="request()->routeIs('admin.prompt-templates.*')"
+                            label="Prompt Templates"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M6 3h9l3 3v15H6z" />
+                                <path d="M14 3v4h4" />
+                                <path d="M9 12h6" />
+                                <path d="M9 16h6" />
+                            </svg>
+                        </x-sidebar-link>
+                    @endif
+
+                    {{-- Users --}}
+                    @if($canViewUsers)
+                        <x-sidebar-link
+                            :href="route('admin.users.index')"
+                            :active="request()->routeIs('admin.users.*')"
+                            label="Users"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                <circle cx="9" cy="7" r="4" />
+                                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                            </svg>
+                        </x-sidebar-link>
+                    @endif
+
+                    {{-- Roles & Permissions --}}
+                    @if($rolesPermissionsUrl)
+                        <x-sidebar-link
+                            :href="$rolesPermissionsUrl"
+                            :active="
+                                request()->routeIs('admin.roles.*')
+                                || request()->routeIs('admin.permissions.*')
+                            "
+                            label="Roles & Permissions"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <rect x="4" y="10" width="16" height="11" rx="2" />
+                                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                                <path d="M12 14v3" />
+                            </svg>
+                        </x-sidebar-link>
+                    @endif
+                </div>
+            </div>
+        @endif
+    </nav>
+
+    {{-- ============================================================
+        Sidebar Footer
+    ============================================================ --}}
+    @if(Route::has('profile.edit'))
+        <div
+            class="
+                shrink-0 border-t
+                border-slate-800/80
+                p-4
+            "
+        >
+            <x-sidebar-link
+                :href="route('profile.edit')"
+                :active="request()->routeIs('profile.*')"
+                label="Profile"
+            >
+                <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21a8 8 0 0 1 16 0" />
+                </svg>
+            </x-sidebar-link>
+        </div>
+    @endif
 </aside>

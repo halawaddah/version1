@@ -10,6 +10,12 @@ class PermissionSeeder extends Seeder
     public function run(): void
     {
         $permissions = [
+            /*
+            |--------------------------------------------------------------------------
+            | Sprint 1 - User Management
+            |--------------------------------------------------------------------------
+            */
+
             [
                 'name' => 'View Users',
                 'slug' => 'users.view',
@@ -35,6 +41,12 @@ class PermissionSeeder extends Seeder
                 'is_system' => true,
             ],
 
+            /*
+            |--------------------------------------------------------------------------
+            | Sprint 1 - Roles & Permissions
+            |--------------------------------------------------------------------------
+            */
+
             [
                 'name' => 'View Roles',
                 'slug' => 'roles.view',
@@ -54,6 +66,12 @@ class PermissionSeeder extends Seeder
                 'is_system' => true,
             ],
 
+            /*
+            |--------------------------------------------------------------------------
+            | Sprint 1 - Agile Integrations
+            |--------------------------------------------------------------------------
+            */
+
             [
                 'name' => 'View Integrations',
                 'slug' => 'integrations.view',
@@ -66,6 +84,12 @@ class PermissionSeeder extends Seeder
                 'description' => 'Configure and synchronize Agile platform integrations.',
                 'is_system' => true,
             ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | Sprint 1 - Projects & User Stories
+            |--------------------------------------------------------------------------
+            */
 
             [
                 'name' => 'View Projects',
@@ -80,6 +104,38 @@ class PermissionSeeder extends Seeder
                 'is_system' => true,
             ],
 
+            /*
+            |--------------------------------------------------------------------------
+            | Sprint 2 - AI Model Configuration
+            |--------------------------------------------------------------------------
+            */
+
+            [
+                'name' => 'Manage AI Model Configuration',
+                'slug' => 'ai-model-config.manage',
+                'description' => 'Manage LLM API keys, models, endpoints, and request parameters.',
+                'is_system' => true,
+            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | Sprint 2 - Prompt Management
+            |--------------------------------------------------------------------------
+            */
+
+            [
+                'name' => 'Manage Prompt Templates',
+                'slug' => 'prompt-templates.manage',
+                'description' => 'Create, update, and manage AI prompt templates and their versions.',
+                'is_system' => true,
+            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | Sprint 2 - Risk Assessment
+            |--------------------------------------------------------------------------
+            */
+
             [
                 'name' => 'Run Risk Assessment',
                 'slug' => 'risk-assessments.run',
@@ -92,34 +148,37 @@ class PermissionSeeder extends Seeder
                 'description' => 'View AI risk assessment results.',
                 'is_system' => true,
             ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | Future Sprints
+            |--------------------------------------------------------------------------
+            */
+
             [
                 'name' => 'Review Risk Assessments',
                 'slug' => 'risk-assessments.review',
                 'description' => 'Review, approve, reject, or modify risk assessments.',
                 'is_system' => true,
             ],
-
             [
                 'name' => 'Manage Mitigations',
                 'slug' => 'mitigations.manage',
                 'description' => 'Create and update mitigation recommendations.',
                 'is_system' => true,
             ],
-
             [
                 'name' => 'View Risk Dashboard',
                 'slug' => 'dashboard.risks.view',
                 'description' => 'View risk dashboard and risk matrix.',
                 'is_system' => true,
             ],
-
             [
                 'name' => 'Generate Reports',
                 'slug' => 'reports.generate',
                 'description' => 'Generate and export risk reports.',
                 'is_system' => true,
             ],
-
             [
                 'name' => 'View Audit Log',
                 'slug' => 'audit.view',

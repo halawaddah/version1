@@ -24,6 +24,14 @@ class TaigaApiClient
         );
     }
 
+    public function userStory(Integration $integration, int $id): array
+    {
+        return $this->get(
+            $integration,
+            '/api/v1/userstories/'.$id
+        );
+    }
+
     private function get(
         Integration $integration,
         string $endpoint

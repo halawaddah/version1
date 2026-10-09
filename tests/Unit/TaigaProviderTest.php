@@ -65,6 +65,16 @@ class TaigaProviderTest extends TestCase
                     ],
                 ],
             ]),
+
+            'http://taiga.test/api/v1/userstories/15' => Http::response([
+                'id' => 15,
+                'ref' => 73,
+                'project' => 10,
+                'subject' => 'Risk Matrix',
+                'status_extra_info' => [
+                    'name' => 'New',
+                ],
+            ]),
         ]);
 
         $integration = new Integration([

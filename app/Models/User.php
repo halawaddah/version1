@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens, HasFactory, Notifiable;
 
@@ -57,6 +58,9 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    /**
+     * Get the role assigned to the user.
+     */
     public function assignedRole(): BelongsTo
     {
         return $this->belongsTo(
@@ -66,6 +70,9 @@ class User extends Authenticatable
         );
     }
 
+    /**
+     * Check whether the user has a specific permission.
+     */
     public function hasPermission(string $permission): bool
     {
         $role = $this->assignedRole;
@@ -79,6 +86,9 @@ class User extends Authenticatable
             ->exists();
     }
 
+    /**
+     * Check whether the user account is active.
+     */
     public function isActive(): bool
     {
         return $this->status === 'active';

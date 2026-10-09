@@ -39,6 +39,16 @@ class IntegrationSyncServiceTest extends TestCase
                     ],
                 ],
             ]),
+
+            'http://taiga.test/api/v1/userstories/10' => Http::response([
+                'id' => 10,
+                'ref' => 73,
+                'project' => 1,
+                'subject' => 'Risk Matrix',
+                'status_extra_info' => [
+                    'name' => 'New',
+                ],
+            ]),
         ]);
 
         $integration = Integration::create([

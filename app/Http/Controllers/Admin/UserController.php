@@ -60,15 +60,21 @@ class UserController extends Controller
     public function store(
         StoreUserRequest $request
     ): RedirectResponse {
-        User::create(
+        $user = User::create(
             $request->validated()
         );
+
+        if ($user->isActive()) {
+            $user->sendEmailVerificationNotification();
+        }
 
         return redirect()
             ->route('admin.users.index')
             ->with(
                 'success',
-                'User created successfully.'
+                $user->isActive()
+                    ? 'User created successfully. A verification email has been sent.'
+                    : 'User created successfully.'
             );
     }
 
@@ -94,34 +100,77 @@ class UserController extends Controller
             unset($data['password']);
         }
 
-        $user->update($data);
+        $emailChanged = $user->email !== $data['email'];
+
+        $becameActive = ! $user->isActive()
+            && $data['status'] === 'active';
+
+        if ($emailChanged) {
+            $user->email_verified_at = null;
+        }
+
+        $user->fill($data);
+        $user->save();
+
+        $verificationEmailSent = false;
+
+        if (
+            $user->isActive()
+            && ! $user->hasVerifiedEmail()
+            && ($emailChanged || $becameActive)
+        ) {
+            $user->sendEmailVerificationNotification();
+            $verificationEmailSent = true;
+        }
 
         return redirect()
             ->route('admin.users.index')
             ->with(
                 'success',
-                'User updated successfully.'
+                $verificationEmailSent
+                    ? 'User updated successfully. A verification email has been sent.'
+                    : 'User updated successfully.'
             );
     }
 
-    public function destroy(User $user): RedirectResponse
+    public function toggleStatus(User $user): RedirectResponse
     {
         if (auth()->id() === $user->id) {
             return redirect()
                 ->route('admin.users.index')
                 ->with(
                     'error',
-                    'You cannot delete your own account.'
+                    'You cannot change your own account status.'
                 );
         }
 
-        $user->delete();
+        $user->status = $user->isActive()
+            ? 'inactive'
+            : 'active';
+
+        $user->save();
+
+        $verificationEmailSent = false;
+
+        if (
+            $user->isActive()
+            && ! $user->hasVerifiedEmail()
+        ) {
+            $user->sendEmailVerificationNotification();
+            $verificationEmailSent = true;
+        }
 
         return redirect()
             ->route('admin.users.index')
             ->with(
                 'success',
-                'User deleted successfully.'
+                $user->isActive()
+                    ? (
+                        $verificationEmailSent
+                            ? 'User activated successfully. A verification email has been sent.'
+                            : 'User activated successfully.'
+                    )
+                    : 'User deactivated successfully.'
             );
     }
 
