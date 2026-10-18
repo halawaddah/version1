@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\AiModelConfig;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AiModelConfigController extends Controller
@@ -48,27 +47,17 @@ class AiModelConfigController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        $isActive = $request->boolean('is_active');
-
-        DB::transaction(function () use ($validated, $isActive): void {
-            if ($isActive) {
-                AiModelConfig::query()->update([
-                    'is_active' => false,
-                ]);
-            }
-
-            AiModelConfig::create([
-                'name' => $validated['name'],
-                'provider' => $validated['provider'],
-                'model' => $validated['model'],
-                'base_url' => $validated['base_url'] ?? null,
-                'api_key' => $validated['api_key'] ?? null,
-                'request_parameters' => $this->decodeRequestParameters(
-                    $validated['request_parameters'] ?? null
-                ),
-                'is_active' => $isActive,
-            ]);
-        });
+        AiModelConfig::create([
+            'name' => $validated['name'],
+            'provider' => $validated['provider'],
+            'model' => $validated['model'],
+            'base_url' => $validated['base_url'] ?? null,
+            'api_key' => $validated['api_key'] ?? null,
+            'request_parameters' => $this->decodeRequestParameters(
+                $validated['request_parameters'] ?? null
+            ),
+            'is_active' => $request->boolean('is_active'),
+        ]);
 
         return redirect()
             ->route('admin.ai-model-configs.index')
@@ -89,7 +78,7 @@ class AiModelConfigController extends Controller
     }
 
     /**
-     * Update an existing AI model configuration.
+     * Update an existing AI model configuration without affecting other models.
      */
     public function update(
         Request $request,
@@ -105,44 +94,26 @@ class AiModelConfigController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        $isActive = $request->boolean('is_active');
+        $data = [
+            'name' => $validated['name'],
+            'provider' => $validated['provider'],
+            'model' => $validated['model'],
+            'base_url' => $validated['base_url'] ?? null,
+            'request_parameters' => $this->decodeRequestParameters(
+                $validated['request_parameters'] ?? null
+            ),
+            'is_active' => $request->boolean('is_active'),
+        ];
 
-        DB::transaction(
-            function () use (
-                $validated,
-                $isActive,
-                $aiModelConfig
-            ): void {
-                if ($isActive) {
-                    AiModelConfig::query()
-                        ->whereKeyNot($aiModelConfig->id)
-                        ->update([
-                            'is_active' => false,
-                        ]);
-                }
+        /*
+         * A blank API Key means:
+         * keep the currently stored encrypted key.
+         */
+        if (! empty($validated['api_key'])) {
+            $data['api_key'] = $validated['api_key'];
+        }
 
-                $data = [
-                    'name' => $validated['name'],
-                    'provider' => $validated['provider'],
-                    'model' => $validated['model'],
-                    'base_url' => $validated['base_url'] ?? null,
-                    'request_parameters' => $this->decodeRequestParameters(
-                        $validated['request_parameters'] ?? null
-                    ),
-                    'is_active' => $isActive,
-                ];
-
-                /*
-                 * A blank API Key means:
-                 * keep the currently stored encrypted key.
-                 */
-                if (! empty($validated['api_key'])) {
-                    $data['api_key'] = $validated['api_key'];
-                }
-
-                $aiModelConfig->update($data);
-            }
-        );
+        $aiModelConfig->update($data);
 
         return redirect()
             ->route('admin.ai-model-configs.index')
@@ -153,20 +124,14 @@ class AiModelConfigController extends Controller
     }
 
     /**
-     * Activate a configuration and deactivate all others.
+     * Activate this configuration without deactivating other models.
      */
     public function activate(
         AiModelConfig $aiModelConfig
     ): RedirectResponse {
-        DB::transaction(function () use ($aiModelConfig): void {
-            AiModelConfig::query()->update([
-                'is_active' => false,
-            ]);
-
-            $aiModelConfig->update([
-                'is_active' => true,
-            ]);
-        });
+        $aiModelConfig->update([
+            'is_active' => true,
+        ]);
 
         return redirect()
             ->route('admin.ai-model-configs.index')

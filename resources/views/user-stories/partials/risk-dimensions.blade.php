@@ -1,4 +1,4 @@
-@if ($latestAssessment && $latestAssessment->status === 'completed')
+@if ($displayAssessment && $displayAssessment->status === 'completed')
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex flex-col gap-3 border-b border-slate-100 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
             <div>
@@ -7,11 +7,9 @@
             </div>
             <span class="inline-flex w-fit rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">6 dimensions</span>
         </div>
-
         <div class="grid gap-4 p-6 md:grid-cols-2 sm:p-7">
             @foreach ($dimensionLabels as $key => $label)
                 @php($dimensionResult = $dimensionResults->get($key))
-
                 <article class="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200 hover:shadow-sm">
                     <div class="flex items-start gap-4">
                         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-sm font-bold text-indigo-700 transition group-hover:bg-indigo-100">
@@ -19,9 +17,7 @@
                         </div>
                         <div class="min-w-0">
                             <h3 class="font-bold text-slate-900">{{ $label }}</h3>
-                            <p class="mt-2 text-sm leading-6 text-slate-600">
-                                {{ $dimensionResult?->analysis ?? 'The AI response did not provide an analysis for this dimension.' }}
-                            </p>
+                            <p class="mt-2 text-sm leading-6 text-slate-600">{{ $dimensionResult?->analysis ?? 'The AI response did not provide an analysis for this dimension.' }}</p>
                         </div>
                     </div>
                 </article>

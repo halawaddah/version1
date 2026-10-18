@@ -40,11 +40,7 @@ use Illuminate\Support\Facades\Route;
 
 
 
-Route::get('/', function () {
-
-    return view('welcome');
-
-});
+Route::redirect('/', '/login');
 
 
 
@@ -170,7 +166,7 @@ Route::middleware('auth')->group(function () {
 
     |--------------------------------------------------------------------------
 
-    | Risk Assessments - Sprint 2
+    | Risk Assessments 
 
     |--------------------------------------------------------------------------
 
@@ -579,7 +575,7 @@ Route::middleware('auth')
 
 |--------------------------------------------------------------------------
 
-| AI Model Configuration - Sprint 2
+| AI Model Configuration 
 
 |--------------------------------------------------------------------------
 
@@ -715,7 +711,7 @@ Route::middleware('auth')
 
 |--------------------------------------------------------------------------
 
-| Prompt Template Management - Sprint 2
+| Prompt Template Management 
 
 |--------------------------------------------------------------------------
 

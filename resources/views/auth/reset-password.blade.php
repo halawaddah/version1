@@ -120,27 +120,7 @@
 
     <div class="mt-8 border-t border-slate-200 pt-5">
         <div class="flex justify-center">
-            <a
-                href="{{ route('login') }}"
-                class="inline-flex items-center gap-2 rounded-md text-sm font-medium text-slate-600 transition duration-200 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-            >
-                <svg
-                    class="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-                    />
-                </svg>
-
-                {{ __('Back to sign in') }}
-            </a>
+            <x-back-link href="{{ route('login') }}" label="Sign in" />
         </div>
     </div>
 </x-guest-layout>

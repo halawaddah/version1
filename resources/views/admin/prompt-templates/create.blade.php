@@ -1,30 +1,13 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between gap-4">
-
-            <div>
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Add Prompt Template
-                </h2>
-
-                <p class="mt-1 text-sm text-gray-500">
-                    Create a predefined prompt for AI-based User Story risk analysis.
-                </p>
-            </div>
-
-            <a
-                href="{{ route('admin.prompt-templates.index') }}"
-                class="
-                    inline-flex items-center rounded-lg
-                    border border-gray-300 bg-white
-                    px-4 py-2 text-sm font-semibold text-gray-700
-                    shadow-sm transition
-                    hover:bg-gray-50
-                "
-            >
-                Back
-            </a>
-
+        <div>
+            <x-back-link href="{{ route('admin.prompt-templates.index') }}" label="Prompt Templates" />
+            <h2 class="mt-2 text-xl font-semibold leading-tight text-gray-800">
+                Add Prompt Template
+            </h2>
+            <p class="mt-1 text-sm text-gray-500">
+                Create a predefined prompt for AI-based User Story risk analysis.
+            </p>
         </div>
     </x-slot>
 
@@ -257,9 +240,7 @@
                                 bg-blue-50 p-4
                             "
                         >
-                            <h4 class="text-sm font-semibold text-blue-900">
-                                Sprint 2 Prompt Requirements
-                            </h4>
+                           
 
                             <p class="mt-2 text-sm leading-6 text-blue-800">
                                 The prompt should instruct the LLM to analyze the User Story,

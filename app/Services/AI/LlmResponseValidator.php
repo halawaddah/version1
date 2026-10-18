@@ -28,7 +28,7 @@ class LlmResponseValidator
                 */
 
                 'identified_risks' => [
-                    'required',
+                    'present',
                     'array',
                 ],
 

@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AiModelConfig;
 use App\Models\Integration;
 use App\Models\Project;
+use App\Models\PromptTemplate;
+use App\Models\RiskAssessment;
 use App\Models\UserStory;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -79,22 +82,43 @@ class UserStoryController extends Controller
         ));
     }
 
-    public function show(UserStory $userStory): View
+    public function show(Request $request, UserStory $userStory): View
     {
         $userStory->load([
             'project',
             'integration',
             'riskAssessments.creator',
+            'riskAssessments.aiModelConfig',
+            'riskAssessments.promptTemplateVersion.promptTemplate',
             'latestRiskAssessment.findings',
             'latestRiskAssessment.dimensionResults',
             'latestRiskAssessment.creator',
             'latestRiskAssessment.aiModelConfig',
-            'latestRiskAssessment.promptTemplateVersion',
+            'latestRiskAssessment.promptTemplateVersion.promptTemplate',
         ]);
 
         $latestAssessment = $userStory->latestRiskAssessment;
 
-        $assessmentHistory = $userStory->riskAssessments;
+        $assessmentHistory = $userStory->riskAssessments->sortByDesc('created_at');
+
+        // Only allow viewing an assessment belonging to this User Story.
+        $selectedAssessmentId = $request->query('assessment');
+        $displayAssessment = $latestAssessment;
+
+        if ($selectedAssessmentId !== null) {
+            abort_unless(
+                ctype_digit((string) $selectedAssessmentId) && (int) $selectedAssessmentId > 0,
+                404
+            );
+
+            $displayAssessment = RiskAssessment::query()
+                ->where('user_story_id', $userStory->id)
+                ->with(['findings', 'dimensionResults', 'creator', 'aiModelConfig', 'promptTemplateVersion.promptTemplate'])
+                ->findOrFail((int) $selectedAssessmentId);
+        }
+
+        $isHistoricalView = $displayAssessment && $latestAssessment
+            && $displayAssessment->id !== $latestAssessment->id;
 
         $dimensionLabels = [
             'technical_complexity' => 'Technical Complexity',
@@ -105,16 +129,32 @@ class UserStoryController extends Controller
             'business_impact' => 'Business Impact',
         ];
 
-        $dimensionResults = $latestAssessment
-            ? $latestAssessment->dimensionResults->keyBy('dimension')
+        $dimensionResults = $displayAssessment
+            ? $displayAssessment->dimensionResults->keyBy('dimension')
             : collect();
+
+        // Expose only display data; never send API keys to the view.
+        $aiModels = AiModelConfig::query()
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'provider', 'model', 'is_active']);
+
+        $promptTemplates = PromptTemplate::query()
+            ->with('latestVersion')
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->get();
 
         return view('user-stories.show', compact(
             'userStory',
             'latestAssessment',
+            'displayAssessment',
+            'isHistoricalView',
             'assessmentHistory',
             'dimensionLabels',
-            'dimensionResults'
+            'dimensionResults',
+            'aiModels',
+            'promptTemplates'
         ));
     }
 }

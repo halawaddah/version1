@@ -3,7 +3,9 @@
         <div class="flex items-center justify-between gap-4">
 
             <div>
-                <div class="flex items-center gap-3">
+                <x-back-link href="{{ route('admin.prompt-templates.index') }}" label="Prompt Templates" />
+
+                <div class="mt-2 flex items-center gap-3">
 
                     <h2 class="text-xl font-semibold leading-tight text-gray-800">
                         {{ $template->name }}
@@ -56,17 +58,6 @@
                     Edit Template
                 </a>
 
-                <a
-                    href="{{ route('admin.prompt-templates.index') }}"
-                    class="
-                        inline-flex items-center rounded-lg
-                        border border-gray-300 bg-white
-                        px-4 py-2 text-sm font-semibold text-gray-700
-                        shadow-sm transition hover:bg-gray-50
-                    "
-                >
-                    Back
-                </a>
 
             </div>
         </div>

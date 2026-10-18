@@ -2,12 +2,7 @@
 
     <x-slot name="header">
         <div>
-            <a
-                href="{{ route('admin.roles.index') }}"
-                class="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-            >
-                ← Roles & Permissions
-            </a>
+            <x-back-link href="{{ route('admin.roles.index') }}" :label="'Roles & Permissions'" />
 
             <h1 class="mt-2 text-2xl font-bold text-slate-900">
                 Permission Management

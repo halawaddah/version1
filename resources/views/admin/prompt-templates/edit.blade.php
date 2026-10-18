@@ -1,29 +1,13 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between gap-4">
-
-            <div>
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Edit Prompt Template
-                </h2>
-
-                <p class="mt-1 text-sm text-gray-500">
-                    Update the prompt template information and availability.
-                </p>
-            </div>
-
-            <a
-                href="{{ route('admin.prompt-templates.index') }}"
-                class="
-                    inline-flex items-center rounded-lg
-                    border border-gray-300 bg-white
-                    px-4 py-2 text-sm font-semibold text-gray-700
-                    shadow-sm transition hover:bg-gray-50
-                "
-            >
-                Back
-            </a>
-
+        <div>
+            <x-back-link href="{{ route('admin.prompt-templates.index') }}" label="Prompt Templates" />
+            <h2 class="mt-2 text-xl font-semibold leading-tight text-gray-800">
+                Edit Prompt Template
+            </h2>
+            <p class="mt-1 text-sm text-gray-500">
+                Update the prompt template information and availability.
+            </p>
         </div>
     </x-slot>
 
@@ -226,17 +210,52 @@
                                 "
                             >{{ $template->latestVersion->content }}</div>
 
-                            <div
+                            <a
+                                href="{{ route('admin.prompt-templates.show', $template) }}#create-version-form"
                                 class="
-                                    mt-4 rounded-xl border border-blue-200
-                                    bg-blue-50 p-4
-                                    text-sm text-blue-800
+                                    group mt-4 flex w-full items-center
+                                    justify-between gap-4 rounded-xl
+                                    border border-red-200 bg-red-50 p-4
+                                    text-red-900 shadow-sm transition
+                                    hover:border-red-300 hover:bg-red-100
+                                    focus:outline-none focus:ring-2
+                                    focus:ring-red-500 focus:ring-offset-2
                                 "
+                                aria-label="Go to the Create New Version form"
                             >
-                                To change the prompt content, create a new version.
-                                The current version will remain available in the
-                                version history.
-                            </div>
+                                <span class="flex items-center gap-3">
+                                    <span
+                                        class="
+                                            flex h-10 w-10 shrink-0 items-center
+                                            justify-center rounded-full bg-red-100
+                                            text-lg font-bold text-red-700
+                                        "
+                                        aria-hidden="true"
+                                    >
+                                        !
+                                    </span>
+                                    <span>
+                                        <span class="block text-sm font-semibold">
+                                            To change the prompt content, create a new version.
+                                        </span>
+                                        <span class="mt-1 block text-sm text-red-700">
+                                            The current version will remain available in the version history.
+                                        </span>
+                                    </span>
+                                </span>
+
+                                <span
+                                    class="
+                                        inline-flex shrink-0 items-center gap-2
+                                        rounded-lg bg-red-600 px-4 py-2
+                                        text-sm font-semibold text-white
+                                        transition group-hover:bg-red-700
+                                    "
+                                >
+                                    Create New Version
+                                    <span class="text-lg leading-none" aria-hidden="true">→</span>
+                                </span>
+                            </a>
 
                         @else
 

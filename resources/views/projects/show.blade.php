@@ -3,12 +3,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
 
             <div>
-                <a
-                    href="{{ route('projects.index') }}"
-                    class="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-                >
-                    ← Projects
-                </a>
+                <x-back-link href="{{ route('projects.index') }}" label="Projects" />
 
                 <h1 class="mt-2 text-2xl font-bold text-slate-900">
                     {{ $project->name }}

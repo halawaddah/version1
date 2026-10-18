@@ -19,12 +19,14 @@ class RiskAssessmentService
     ) {}
 
     /**
-     * Analyze a User Story using the active AI configuration
-     * and the latest active risk-analysis prompt version.
+     * Analyze a User Story using the selected active AI model
+     * and the latest version of the selected active prompt template.
      */
     public function analyze(
         UserStory $userStory,
-        ?int $initiatedBy = null
+        ?int $initiatedBy = null,
+        ?int $aiModelConfigId = null,
+        ?int $promptTemplateId = null
     ): RiskAssessment {
         /*
         |--------------------------------------------------------------------------
@@ -34,11 +36,15 @@ class RiskAssessmentService
 
         $aiConfig = AiModelConfig::query()
             ->where('is_active', true)
+            ->when(
+                $aiModelConfigId !== null,
+                fn ($query) => $query->whereKey($aiModelConfigId)
+            )
             ->first();
 
         if (! $aiConfig) {
             throw new RuntimeException(
-                'No active AI model configuration is available.'
+                'No matching active AI model configuration is available.'
             );
         }
 
@@ -49,14 +55,18 @@ class RiskAssessmentService
         */
 
         $promptTemplate = PromptTemplate::query()
-            ->where('slug', 'user-story-risk-analysis')
             ->where('is_active', true)
+            ->when(
+                $promptTemplateId !== null,
+                fn ($query) => $query->whereKey($promptTemplateId),
+                fn ($query) => $query->where('slug', 'user-story-risk-analysis')
+            )
             ->with('latestVersion')
             ->first();
 
         if (! $promptTemplate) {
             throw new RuntimeException(
-                'No active User Story risk analysis prompt template is available.'
+                'No matching active prompt template is available.'
             );
         }
 
@@ -73,8 +83,8 @@ class RiskAssessmentService
         | Create Assessment Record
         |--------------------------------------------------------------------------
         |
-        | We create the record before calling the LLM so the analysis process
-        | can be tracked even if the external AI request fails.
+        | Create a new assessment for every analysis request.
+        | Previous assessments are preserved.
         |
         */
 
@@ -101,7 +111,7 @@ class RiskAssessmentService
 
             /*
             |--------------------------------------------------------------------------
-            | Send to LLM + Validate Structured Response
+            | Send to Selected LLM
             |--------------------------------------------------------------------------
             */
 

@@ -3,12 +3,7 @@
     <x-slot name="header">
         <div>
 
-            <a
-                href="{{ route('admin.permissions.index') }}"
-                class="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-            >
-                ← Permissions
-            </a>
+            <x-back-link href="{{ route('admin.permissions.index') }}" label="Permissions" />
 
             <h1 class="mt-2 text-2xl font-bold text-slate-900">
                 Add Permission

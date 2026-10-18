@@ -140,6 +140,12 @@ class OpenAiProvider implements LlmProviderInterface
             );
         }
 
+        if ($response->json('status') === 'incomplete') {
+            throw new RuntimeException(
+                'OpenAI API response is incomplete.'
+            );
+        }
+
         /*
         |--------------------------------------------------------------------------
         | Extract Structured Output

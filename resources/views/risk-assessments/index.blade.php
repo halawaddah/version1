@@ -52,6 +52,85 @@
                 </div>
             </div>
 
+            {{-- Filters --}}
+            <form method="GET" action="{{ route('risk-assessments.index') }}"
+                  class="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-semibold text-gray-900">Filter Assessments</h3>
+                    <a href="{{ route('risk-assessments.index') }}"
+                       class="text-sm font-medium text-indigo-600 hover:text-indigo-800">
+                        Reset Filters
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                        <label for="search" class="mb-1 block text-sm font-medium text-gray-700">Search User Story</label>
+                        <input id="search" name="search" type="search"
+                               value="{{ $filters['search'] ?? '' }}" placeholder="Enter story title"
+                               class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="project" class="mb-1 block text-sm font-medium text-gray-700">Project</label>
+                        <select id="project" name="project"
+                                class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="">All Projects</option>
+                            @foreach ($projects as $project)
+                                <option value="{{ $project->id }}" @selected((string) ($filters['project'] ?? '') === (string) $project->id)>
+                                    {{ $project->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="status" class="mb-1 block text-sm font-medium text-gray-700">Status</label>
+                        <select id="status" name="status"
+                                class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="">All Statuses</option>
+                            @foreach (['completed' => 'Completed', 'failed' => 'Failed', 'processing' => 'Processing'] as $statusValue => $statusLabel)
+                                <option value="{{ $statusValue }}" @selected(($filters['status'] ?? '') === $statusValue)>
+                                    {{ $statusLabel }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="ai_model" class="mb-1 block text-sm font-medium text-gray-700">AI Model</label>
+                        <select id="ai_model" name="ai_model"
+                                class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="">All Models</option>
+                            @foreach ($aiModels as $aiModel)
+                                <option value="{{ $aiModel->id }}" @selected((string) ($filters['ai_model'] ?? '') === (string) $aiModel->id)>
+                                    {{ $aiModel->name }} ({{ $aiModel->model }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="date_from" class="mb-1 block text-sm font-medium text-gray-700">Date From</label>
+                        <input id="date_from" name="date_from" type="date" value="{{ $filters['date_from'] ?? '' }}"
+                               class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="date_to" class="mb-1 block text-sm font-medium text-gray-700">Date To</label>
+                        <input id="date_to" name="date_to" type="date" value="{{ $filters['date_to'] ?? '' }}"
+                               class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="mt-4 flex items-center justify-between gap-3">
+                    <p class="text-xs text-gray-500">Date range uses the assessment creation date.</p>
+                    <button type="submit"
+                            class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                        Apply Filters
+                    </button>
+                </div>
+
+                @if ($errors->any())
+                    <div class="mt-3 text-sm text-red-600">Please check the filter values and date range.</div>
+                @endif
+            </form>
+
             {{-- ===================================================== --}}
             {{-- Assessments Table                                     --}}
             {{-- ===================================================== --}}
@@ -102,12 +181,11 @@
                         </div>
 
                         <h3 class="mt-4 text-base font-semibold text-gray-900">
-                            No Risk Assessments Yet
+                            No Matching Assessments
                         </h3>
 
                         <p class="mx-auto mt-2 max-w-md text-sm text-gray-500">
-                            Risk assessments will appear here after an authorized
-                            user analyzes a synchronized User Story.
+                            No assessments match the selected filters. Try adjusting or resetting them.
                         </p>
 
                         @if (auth()->user()->hasPermission('user-stories.view'))
@@ -174,6 +252,16 @@
                                         "
                                     >
                                         Status
+                                    </th>
+
+                                    <th
+                                        class="
+                                            px-6 py-3 text-left
+                                            text-xs font-semibold uppercase
+                                            tracking-wider text-gray-500
+                                        "
+                                    >
+                                        AI Provider
                                     </th>
 
                                     <th
@@ -345,6 +433,17 @@
 
                                         </td>
 
+                                        {{-- AI Provider --}}
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-700">
+                                            {{ match ($assessment->aiModelConfig?->provider) {
+                                                'gemini' => 'Gemini',
+                                                'openai' => 'OpenAI',
+                                                default => $assessment->aiModelConfig?->provider
+                                                    ? ucfirst($assessment->aiModelConfig->provider)
+                                                    : '—',
+                                            } }}
+                                        </td>
+
                                         {{-- Prompt Version --}}
                                         <td class="whitespace-nowrap px-6 py-4">
 
@@ -412,7 +511,7 @@
                                                 <a
                                                     href="{{ route(
                                                         'user-stories.show',
-                                                        $assessment->userStory
+                                                        ['userStory' => $assessment->userStory, 'assessment' => $assessment->id]
                                                     ) }}"
                                                     class="
                                                         inline-flex rounded-lg

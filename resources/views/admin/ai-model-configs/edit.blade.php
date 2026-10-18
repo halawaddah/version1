@@ -1,28 +1,13 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Edit AI Model Configuration
-                </h2>
-
-                <p class="mt-1 text-sm text-gray-500">
-                    Update the LLM provider, model, API connection, and request parameters.
-                </p>
-            </div>
-
-            <a
-                href="{{ route('admin.ai-model-configs.index') }}"
-                class="
-                    inline-flex items-center rounded-lg
-                    border border-gray-300 bg-white
-                    px-4 py-2 text-sm font-semibold text-gray-700
-                    shadow-sm transition
-                    hover:bg-gray-50
-                "
-            >
-                Back
-            </a>
+        <div>
+            <x-back-link href="{{ route('admin.ai-model-configs.index') }}" label="AI Model Configurations" />
+            <h2 class="mt-2 text-xl font-semibold leading-tight text-gray-800">
+                Edit AI Model Configuration
+            </h2>
+            <p class="mt-1 text-sm text-gray-500">
+                Update the LLM provider, model, API connection, and request parameters.
+            </p>
         </div>
     </x-slot>
 

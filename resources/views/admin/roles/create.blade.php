@@ -2,7 +2,8 @@
 
     <x-slot name="header">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">
+            <x-back-link href="{{ route('admin.roles.index') }}" :label="'Roles & Permissions'" />
+            <h1 class="mt-2 text-2xl font-bold text-slate-900">
                 Add Role
             </h1>
 
