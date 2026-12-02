@@ -62,6 +62,9 @@ class RolePermissionSeeder extends Seeder
             // 'dashboard.risks.view',
             // 'reports.generate',
 
+            // Sprint 3 - independent approval
+            'risk-assessments.approve',
+
             // Sprint 4
             // 'audit.view',
         ]);
@@ -89,6 +92,7 @@ class RolePermissionSeeder extends Seeder
             // Sprint 2 - AI Risk Assessment
             'risk-assessments.run',
             'risk-assessments.view',
+            'risk-assessments.review',
         ]);
 
         /*

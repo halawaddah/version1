@@ -70,6 +70,38 @@ class LlmResponseValidatorTest extends TestCase
         $this->assertSame([], $result['identified_risks']);
     }
 
+    public function test_it_accepts_valid_optional_risk_scores(): void
+    {
+        $response = $this->validResponse();
+        $response['identified_risks'][0]['probability'] = 4;
+        $response['identified_risks'][0]['impact'] = 5;
+        $response['identified_risks'][0]['scoring_evidence'] = 'Unclear failure handling in the story.';
+
+        $result = $this->validator->validate($response);
+
+        $this->assertSame(4, $result['identified_risks'][0]['probability']);
+        $this->assertSame(5, $result['identified_risks'][0]['impact']);
+    }
+
+    public function test_it_rejects_invalid_optional_probability(): void
+    {
+        $response = $this->validResponse();
+        $response['identified_risks'][0]['probability'] = 6;
+        $response['identified_risks'][0]['impact'] = 4;
+
+        $this->expectException(ValidationException::class);
+        $this->validator->validate($response);
+    }
+
+    public function test_it_rejects_scoring_with_only_one_rating(): void
+    {
+        $response = $this->validResponse();
+        $response['identified_risks'][0]['probability'] = 3;
+
+        $this->expectException(ValidationException::class);
+        $this->validator->validate($response);
+    }
+
     public function test_it_rejects_missing_risk_dimensions(): void
     {
         $response = $this->validResponse();
@@ -136,4 +168,26 @@ class LlmResponseValidatorTest extends TestCase
 
         $this->validator->validate($response);
     }
+    public function test_it_rejects_scores_without_scoring_evidence(): void
+    {
+        $response = $this->validResponse();
+        $response['identified_risks'][0]['probability'] = 3;
+        $response['identified_risks'][0]['impact'] = 4;
+
+        $this->expectException(ValidationException::class);
+        $this->validator->validate($response);
+    }
+
+    public function test_it_accepts_explicitly_unscored_findings(): void
+    {
+        $response = $this->validResponse();
+        $response['identified_risks'][0]['probability'] = null;
+        $response['identified_risks'][0]['impact'] = null;
+        $response['identified_risks'][0]['scoring_evidence'] = null;
+
+        $result = $this->validator->validate($response);
+        $this->assertNull($result['identified_risks'][0]['probability']);
+        $this->assertNull($result['identified_risks'][0]['impact']);
+    }
+
 }

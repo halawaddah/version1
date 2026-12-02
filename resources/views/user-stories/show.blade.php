@@ -54,11 +54,22 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-sm font-bold text-emerald-900">Risk Assessment Completed</h3>
+                            <h3 class="text-sm font-bold text-emerald-900">Operation completed</h3>
                             <p class="mt-1 text-sm text-emerald-700">{{ session('success') }}</p>
                         </div>
                     </div>
                     <button type="button" @click="show = false" class="rounded-lg p-1.5 text-emerald-600 transition hover:bg-emerald-100" aria-label="Dismiss message">✕</button>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div role="alert" class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                    <p class="font-semibold">Review could not be saved</p>
+                    <ul class="mt-2 list-disc pl-5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 

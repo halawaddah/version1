@@ -206,6 +206,43 @@ class RiskAssessmentServiceTest extends TestCase
         $this->assertIsArray($assessment->raw_response);
     }
 
+    public function test_it_persists_scores_and_classifies_severity(): void
+    {
+        $analysis = $this->validAnalysis();
+        $analysis['identified_risks'][0]['probability'] = 4;
+        $analysis['identified_risks'][0]['impact'] = 5;
+        $analysis['identified_risks'][0]['scoring_evidence'] = 'The user story lacks specified failure handling.';
+
+        $this->mock(LlmAnalysisService::class, function ($mock) use ($analysis) {
+            $mock->shouldReceive('analyze')->once()->andReturn($analysis);
+        });
+
+        $assessment = app(RiskAssessmentService::class)->analyze($this->story);
+        $finding = $assessment->findings->first();
+
+        $this->assertSame(4, $finding->probability);
+        $this->assertSame(5, $finding->impact);
+        $this->assertSame(20, $finding->risk_score);
+        $this->assertSame('Critical', $finding->severity);
+        $this->assertDatabaseHas('risk_findings', [
+            'id' => $finding->id,
+            'risk_score' => 20,
+            'severity' => 'Critical',
+        ]);
+    }
+
+    public function test_legacy_unscored_findings_remain_unscored(): void
+    {
+        $this->mockAnalysis();
+        $assessment = app(RiskAssessmentService::class)->analyze($this->story);
+        $finding = $assessment->findings->first();
+
+        $this->assertNull($finding->probability);
+        $this->assertNull($finding->impact);
+        $this->assertNull($finding->risk_score);
+        $this->assertNull($finding->severity);
+    }
+
     public function test_it_preserves_previous_assessments(): void
     {
         $this->mockAnalysis(2);

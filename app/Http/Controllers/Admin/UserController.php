@@ -31,6 +31,7 @@ class UserController extends Controller
     public function index(Request $request): View
     {
         $users = User::query()
+            ->with('assignedRole')
             ->when(
                 $this->hasValidFilter($request),
                 fn (Builder $query) => $this->applyFilter($query, $request)

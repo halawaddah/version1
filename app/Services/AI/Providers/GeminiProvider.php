@@ -104,39 +104,14 @@ class GeminiProvider implements LlmProviderInterface
         */
 
         $payload = [
-            /*
-            |--------------------------------------------------------------------------
-            | Sprint 2 system instruction
-            |--------------------------------------------------------------------------
-            */
-
             'systemInstruction' => [
-                'parts' => [
-                    [
-                        'text' => implode("\n", [
-                            'You are an AI assistant performing Sprint 2 User Story risk analysis.',
-                            '',
-                            'For each of the six risk dimensions, return meaningful descriptive analysis.',
-                            'Each risk dimension value must explain the relevant risk in complete sentences.',
-                            '',
-                            'Do NOT use risk levels such as:',
-                            '- Low',
-                            '- Medium',
-                            '- High',
-                            '- Critical',
-                            '',
-                            'Do NOT provide:',
-                            '- numerical risk scores',
-                            '- probability scores',
-                            '- impact scores',
-                            '- severity classifications',
-                            '- risk matrices',
-                            '- mitigation recommendations',
-                            '',
-                            'Those features belong to later project sprints.',
-                        ]),
-                    ],
-                ],
+                'parts' => [[
+                    'text' => 'Analyze risks using only evidence from the supplied User Story. '
+                        .'For each identified risk, estimate probability and impact on a 1–5 scale only when supported by evidence; '
+                        .'otherwise return null for both. Give scoring_evidence when scores are present. '
+                        .'Do not invent architecture or implementation details. '
+                        .'Preserve the six descriptive risk dimensions and the existing response format.',
+                ]],
             ],
 
             /*
@@ -332,12 +307,19 @@ class GeminiProvider implements LlmProviderInterface
                                     'null',
                                 ],
                             ],
+
+                            'probability' => ['type' => ['integer', 'null']],
+                            'impact' => ['type' => ['integer', 'null']],
+                            'scoring_evidence' => ['type' => ['string', 'null']],
                         ],
 
                         'required' => [
                             'type',
                             'description',
                             'technical_details',
+                            'probability',
+                            'impact',
+                            'scoring_evidence',
                         ],
 
                         'additionalProperties' => false,

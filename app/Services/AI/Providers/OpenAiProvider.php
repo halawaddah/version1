@@ -234,9 +234,8 @@ class OpenAiProvider implements LlmProviderInterface
     /**
      * Structured JSON schema for Sprint 2.
      *
-     * Sprint 3 fields such as risk score,
-     * probability, impact, severity, and mitigation
-     * recommendations are intentionally excluded.
+     * Sprint 3 includes nullable probability and impact per finding.
+     * Score and severity are calculated locally, never by the LLM.
      */
     private function riskAssessmentSchema(): array
     {
@@ -267,12 +266,19 @@ class OpenAiProvider implements LlmProviderInterface
                                     'null',
                                 ],
                             ],
+
+                            'probability' => ['type' => ['integer', 'null']],
+                            'impact' => ['type' => ['integer', 'null']],
+                            'scoring_evidence' => ['type' => ['string', 'null']],
                         ],
 
                         'required' => [
                             'type',
                             'description',
                             'technical_details',
+                            'probability',
+                            'impact',
+                            'scoring_evidence',
                         ],
 
                         'additionalProperties' => false,

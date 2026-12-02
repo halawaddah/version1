@@ -90,7 +90,8 @@ class UserStoryController extends Controller
             'riskAssessments.creator',
             'riskAssessments.aiModelConfig',
             'riskAssessments.promptTemplateVersion.promptTemplate',
-            'latestRiskAssessment.findings',
+            'latestRiskAssessment.findings.audits.actor',
+            'latestRiskAssessment.findings.reviewer',
             'latestRiskAssessment.dimensionResults',
             'latestRiskAssessment.creator',
             'latestRiskAssessment.aiModelConfig',
@@ -113,7 +114,7 @@ class UserStoryController extends Controller
 
             $displayAssessment = RiskAssessment::query()
                 ->where('user_story_id', $userStory->id)
-                ->with(['findings', 'dimensionResults', 'creator', 'aiModelConfig', 'promptTemplateVersion.promptTemplate'])
+                ->with(['findings.audits.actor', 'findings.reviewer', 'dimensionResults', 'creator', 'aiModelConfig', 'promptTemplateVersion.promptTemplate'])
                 ->findOrFail((int) $selectedAssessmentId);
         }
 

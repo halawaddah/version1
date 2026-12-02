@@ -149,7 +149,8 @@ class AiRiskFailureTest extends TestCase
 
         $service = new RiskAssessmentService(
             $promptBuilder,
-            $analysisService
+            $analysisService,
+            new \App\Services\RiskScoringService()
         );
 
         $exception = null;

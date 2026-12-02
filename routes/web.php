@@ -21,6 +21,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 
 use App\Http\Controllers\RiskAssessmentController;
+use App\Http\Controllers\RiskFindingReviewController;
 
 use App\Http\Controllers\UserStoryController;
 
@@ -207,6 +208,17 @@ Route::middleware('auth')->group(function () {
         ->name('risk-assessments.store');
 
 
+
+    // Sprint 3: score editing and independent approval have separate permissions.
+    Route::patch('/user-stories/{userStory}/risk-findings/{riskFinding}/review',
+        [RiskFindingReviewController::class, 'update'])
+        ->middleware('permission:risk-assessments.review')
+        ->name('risk-findings.review.update');
+
+    Route::post('/user-stories/{userStory}/risk-findings/{riskFinding}/approve',
+        [RiskFindingReviewController::class, 'approve'])
+        ->middleware('permission:risk-assessments.approve')
+        ->name('risk-findings.review.approve');
 
     /*
 

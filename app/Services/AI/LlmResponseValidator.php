@@ -51,7 +51,7 @@ class LlmResponseValidator
 
                 'identified_risks.*' => [
                     'required',
-                    'array:type,description,technical_details',
+                    'array:type,description,technical_details,probability,impact,scoring_evidence',
                 ],
 
                 'identified_risks.*.type' => [
@@ -70,6 +70,12 @@ class LlmResponseValidator
                     'nullable',
                     'string',
                 ],
+
+                // Legacy Sprint 2 responses may omit scoring fields.
+                // New scored findings must supply a complete, evidenced pair.
+                'identified_risks.*.probability' => ['nullable', 'integer', 'between:1,5', 'required_with:identified_risks.*.impact'],
+                'identified_risks.*.impact' => ['nullable', 'integer', 'between:1,5', 'required_with:identified_risks.*.probability'],
+                'identified_risks.*.scoring_evidence' => ['nullable', 'string', 'min:10'],
 
                 /*
                 |--------------------------------------------------------------------------
@@ -109,6 +115,37 @@ class LlmResponseValidator
                 'identified_risks.*.description.min' => 'Each identified risk must contain a meaningful description.',
             ]
         );
+
+        // Cross-field validation: a scored finding must provide both
+        // ratings and supporting evidence. Unscored legacy findings remain
+        // valid, so existing Sprint 2 data and tests are not broken.
+        $validator->after(function ($validator) use ($response): void {
+            foreach ($response['identified_risks'] ?? [] as $index => $risk) {
+                if (! is_array($risk)) {
+                    continue;
+                }
+
+                $probability = $risk['probability'] ?? null;
+                $impact = $risk['impact'] ?? null;
+                $evidence = $risk['scoring_evidence'] ?? null;
+                $hasProbability = $probability !== null;
+                $hasImpact = $impact !== null;
+
+                if ($hasProbability !== $hasImpact) {
+                    $validator->errors()->add(
+                        "identified_risks.{$index}.probability",
+                        'Probability and impact must both be set or both be null.'
+                    );
+                }
+
+                if ($hasProbability && $hasImpact && ! filled($evidence)) {
+                    $validator->errors()->add(
+                        "identified_risks.{$index}.scoring_evidence",
+                        'A scored risk must include supporting scoring evidence.'
+                    );
+                }
+            }
+        });
 
         if ($validator->fails()) {
             throw new ValidationException($validator);

@@ -162,6 +162,12 @@ class PermissionSeeder extends Seeder
                 'is_system' => true,
             ],
             [
+                'name' => 'Approve Risk Assessments',
+                'slug' => 'risk-assessments.approve',
+                'description' => 'Independently approve risk scores after human review.',
+                'is_system' => true,
+            ],
+            [
                 'name' => 'Manage Mitigations',
                 'slug' => 'mitigations.manage',
                 'description' => 'Create and update mitigation recommendations.',

@@ -144,6 +144,97 @@
                                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Risk Description</p>
                                     <p class="mt-2 text-sm leading-7 text-slate-700">{{ $finding->description }}</p>
                                 </div>
+                                @if ($finding->risk_score !== null)
+                                    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700">
+                                        <span class="rounded-lg bg-slate-100 px-3 py-1">Probability: {{ $finding->probability }}/5</span>
+                                        <span class="rounded-lg bg-slate-100 px-3 py-1">Impact: {{ $finding->impact }}/5</span>
+                                        <span class="rounded-lg bg-slate-100 px-3 py-1">Score: {{ $finding->risk_score }}/25</span>
+                                        <span class="rounded-lg bg-amber-50 px-3 py-1 text-amber-800">Severity: {{ $finding->severity }}</span>
+                                    </div>
+                                    @if ($finding->scoring_evidence)
+                                        <p class="mt-2 text-sm text-slate-600"><strong>Scoring evidence:</strong> {{ $finding->scoring_evidence }}</p>
+                                    @endif
+                                @else
+                                    <p class="mt-3 text-xs text-slate-500">Not yet scored</p>
+                                @endif
+                                <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Human Review</p>
+                                        @if ($finding->review_status === 'approved')
+                                            <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Approved</span>
+                                        @else
+                                            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Pending review</span>
+                                        @endif
+                                    </div>
+                                    @if ($finding->reviewed_by)
+                                        <p class="mt-2 text-xs text-slate-500">Approved by {{ $finding->reviewer?->name ?? 'Former user' }} · {{ $finding->reviewed_at?->format('Y-m-d H:i') }}</p>
+                                    @endif
+
+                                    @if (auth()->user()->role === 'system-analyst' && ! auth()->user()->hasPermission('risk-assessments.review'))
+                                        <p class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                            Review controls are unavailable because this account does not have the risk-assessments.review permission. Ask an administrator to assign it to the System Analyst role.
+                                        </p>
+                                    @endif
+
+                                    @if (auth()->user()->hasPermission('risk-assessments.review'))
+                                        <details class="mt-3" id="review-{{ $finding->id }}">
+                                            <summary class="cursor-pointer text-sm font-semibold text-indigo-700">Edit scores and evidence</summary>
+                                            <form method="POST" action="{{ route('risk-findings.review.update', [$userStory, $finding]) }}" class="mt-3 space-y-3">
+                                                @csrf
+                                                @method('PATCH')
+                                                <div class="grid grid-cols-2 gap-3">
+                                                    <label class="text-xs font-medium text-slate-700">Probability (1–5)
+                                                        <input type="number" name="probability" min="1" max="5" required value="{{ $finding->probability }}" class="mt-1 block w-full rounded-lg border-slate-300 text-sm">
+                                                    </label>
+                                                    <label class="text-xs font-medium text-slate-700">Impact (1–5)
+                                                        <input type="number" name="impact" min="1" max="5" required value="{{ $finding->impact }}" class="mt-1 block w-full rounded-lg border-slate-300 text-sm">
+                                                    </label>
+                                                </div>
+                                                <label class="block text-xs font-medium text-slate-700">Supporting evidence
+                                                    <textarea name="scoring_evidence" minlength="10" maxlength="5000" rows="2" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm">{{ $finding->scoring_evidence }}</textarea>
+                                                </label>
+                                                <label class="block text-xs font-medium text-slate-700">Reason for revision
+                                                    <textarea name="reason" minlength="10" maxlength="2000" rows="2" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></textarea>
+                                                </label>
+                                                <button type="submit" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Save review</button>
+                                            </form>
+                                        </details>
+                                    @endif
+
+                                    @if (auth()->user()->hasPermission('risk-assessments.approve') && $finding->review_status !== 'approved' && $finding->risk_score !== null)
+                                        @php
+                                            $editedByCurrentUser = $displayAssessment->findings->contains(fn ($item) => $item->audits->contains(fn ($audit) => $audit->action === 'updated' && $audit->user_id === auth()->id()));
+                                        @endphp
+                                        @unless ($editedByCurrentUser)
+                                            <form method="POST" action="{{ route('risk-findings.review.approve', [$userStory, $finding]) }}" class="mt-3 space-y-2">
+                                                @csrf
+                                                <label class="block text-xs font-medium text-slate-700">Approval reason
+                                                    <textarea name="reason" minlength="10" maxlength="2000" rows="2" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></textarea>
+                                                </label>
+                                                <button type="submit" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800">Approve risk</button>
+                                            </form>
+                                        @else
+                                            <p class="mt-2 text-xs text-amber-700">You edited this assessment and cannot approve it.</p>
+                                        @endunless
+                                    @endif
+                                    @if ($finding->audits->isNotEmpty())
+                                        <details class="mt-3 border-t border-slate-200 pt-3">
+                                            <summary class="cursor-pointer text-xs font-semibold text-slate-700">Audit trail ({{ $finding->audits->count() }})</summary>
+                                            <ol class="mt-2 space-y-3">
+                                                @foreach ($finding->audits as $audit)
+                                                    <li class="rounded-lg bg-white p-3 text-xs text-slate-700">
+                                                        <span class="font-bold">{{ ucfirst($audit->action) }}</span> by {{ $audit->actor?->name ?? 'Former user' }} · {{ $audit->created_at?->format('Y-m-d H:i') }}
+                                                        <p class="mt-1">Reason: {{ $audit->reason }}</p>
+                                                        @if ($audit->action === 'updated')
+                                                            <p class="mt-1">Probability: {{ $audit->old_values['probability'] ?? 'N/A' }} → {{ $audit->new_values['probability'] ?? 'N/A' }}; Impact: {{ $audit->old_values['impact'] ?? 'N/A' }} → {{ $audit->new_values['impact'] ?? 'N/A' }}; Score: {{ $audit->old_values['risk_score'] ?? 'N/A' }} → {{ $audit->new_values['risk_score'] ?? 'N/A' }}; Severity: {{ $audit->old_values['severity'] ?? 'N/A' }} → {{ $audit->new_values['severity'] ?? 'N/A' }}</p>
+                                                            <details class="mt-1"><summary class="cursor-pointer">Evidence change</summary><p>Before: {{ $audit->old_values['scoring_evidence'] ?? 'N/A' }}</p><p>After: {{ $audit->new_values['scoring_evidence'] ?? 'N/A' }}</p></details>
+                                                        @endif
+                                                    </li>
+                                                @endforeach
+                                            </ol>
+                                        </details>
+                                    @endif
+                                </div>
                                 @if ($finding->technical_details)
                                     <div class="mt-4 rounded-xl bg-slate-50 p-4">
                                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Technical Details</p>

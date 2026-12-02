@@ -684,87 +684,9 @@
 
 
 
-                                        @if($user->role === 'admin')
-
-
-
-                                            <span
-
-                                                class="inline-flex rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700"
-
-                                            >
-
-                                                Administrator
-
-                                            </span>
-
-
-
-                                        @elseif($user->role === 'scrum-master')
-
-
-
-                                            <span
-
-                                                class="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700"
-
-                                            >
-
-                                                Scrum Master
-
-                                            </span>
-
-
-
-                                        @elseif($user->role === 'product-owner')
-
-
-
-                                            <span
-
-                                                class="inline-flex rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700"
-
-                                            >
-
-                                                Product Owner
-
-                                            </span>
-
-
-
-                                        @elseif($user->role === 'developer')
-
-
-
-                                            <span
-
-                                                class="inline-flex rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-700"
-
-                                            >
-
-                                                Developer
-
-                                            </span>
-
-
-
-                                        @else
-
-
-
-                                            <span
-
-                                                class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"
-
-                                            >
-
-                                                User
-
-                                            </span>
-
-
-
-                                        @endif
+                                        <span class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                                            {{ $user->assignedRole?->name ?? 'Unassigned Role' }}
+                                        </span>
 
 
 
