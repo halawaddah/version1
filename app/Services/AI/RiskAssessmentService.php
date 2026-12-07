@@ -104,6 +104,10 @@ class RiskAssessmentService
             |--------------------------------------------------------------------------
             | Build Final Prompt
             |--------------------------------------------------------------------------
+            |
+            | All risk detection and scoring instructions
+            | are defined in the selected prompt version.
+            |
             */
 
             $prompt = $this->promptBuilder->build(
@@ -116,42 +120,6 @@ class RiskAssessmentService
             | Send to Selected LLM
             |--------------------------------------------------------------------------
             */
-
-            // Sprint 3 scoring instructions are appended at runtime so the
-            // selected, versioned Sprint 2 prompt remains unchanged.
-            $prompt .= <<<'SCORING_INSTRUCTIONS'
-
-
-SPRINT 3 - EVIDENCE-BASED RISK ESTIMATION
-For EACH item in identified_risks, provide three JSON fields:
-probability (integer 1-5 or null), impact (integer 1-5 or null),
-and scoring_evidence (a meaningful text explanation or null).
-
-Estimate the likelihood that the IDENTIFIED risk will occur and its
-potential impact on the User Story outcome, using only the supplied
-story text and its explicit gaps. The risk itself may arise from an
-unspecified acceptance criterion, validation rule, dependency, or
-security requirement: such an observable omission is valid evidence
-for estimating the REQUIREMENT RISK, even if no numerical likelihood
-is stated in the story. Do not demand literal numerical figures in
-order to produce an evidence-based ordinal estimate.
-
-Probability guidance: 1=unlikely, 2=low, 3=moderate,
-4=likely, 5=very likely.
-Impact guidance: 1=negligible, 2=minor, 3=moderate,
-4=major, 5=critical.
-
-For each scored risk, explain separately why its probability and
-impact ratings are reasonable, quoting or clearly referring to the
-exact story wording (or the specific missing requirement). Do not
-invent architectures, integrations, incidents or business context.
-If either rating genuinely cannot be supported by the story, use
-null for BOTH ratings and null for scoring_evidence. Never output
-one rating without the other, and never make up a score just to
-fill a field. Do NOT generate risk_score or severity; Laravel will
-calculate them. Preserve the six descriptive risk_dimensions and
-the ai_explanation from Sprint 2. Return the existing JSON structure.
-SCORING_INSTRUCTIONS;
 
             $result = $this->llmAnalysisService->analyze(
                 $aiConfig,
@@ -183,7 +151,10 @@ SCORING_INSTRUCTIONS;
 
                 foreach ($result['identified_risks'] as $risk) {
                     $scoring = isset($risk['probability'], $risk['impact'])
-                        ? $this->riskScoringService->assess($risk['probability'], $risk['impact'])
+                        ? $this->riskScoringService->assess(
+                            $risk['probability'],
+                            $risk['impact']
+                        )
                         : [
                             'probability' => null,
                             'impact' => null,
