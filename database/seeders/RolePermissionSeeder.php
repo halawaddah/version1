@@ -64,6 +64,7 @@ class RolePermissionSeeder extends Seeder
 
             // Sprint 3 - independent approval
             'risk-assessments.approve',
+            'mitigations.approve', // Sprint 4 independent approval
 
             // Sprint 4
             // 'audit.view',

@@ -174,6 +174,12 @@ class PermissionSeeder extends Seeder
                 'is_system' => true,
             ],
             [
+                'name' => 'Approve Mitigations',
+                'slug' => 'mitigations.approve',
+                'description' => 'Independently approve revised mitigation recommendations.',
+                'is_system' => true,
+            ],
+            [
                 'name' => 'View Risk Dashboard',
                 'slug' => 'dashboard.risks.view',
                 'description' => 'View risk dashboard and risk matrix.',
