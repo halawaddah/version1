@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RiskMitigation extends Model
 {
@@ -17,6 +18,21 @@ class RiskMitigation extends Model
 
     // The status is intentionally not mass assignable. Sprint 4's review
     // workflow will own the transition out of draft.
+
+    protected function casts(): array
+    {
+        return ['reviewed_at' => 'datetime'];
+    }
+
+    public function audits(): HasMany
+    {
+        return $this->hasMany(RiskMitigationAudit::class)->orderByDesc('id');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
 
     public function riskFinding(): BelongsTo
     {

@@ -7,7 +7,7 @@
         </div>
         @if ($finding->mitigations->isNotEmpty())
             <span class="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700">
-                {{ $finding->mitigations->count() }} {{ $finding->mitigations->count() === 1 ? 'draft' : 'drafts' }}
+                {{ $finding->mitigations->count() }} {{ $finding->mitigations->count() === 1 ? 'recommendation' : 'recommendations' }}
             </span>
         @endif
     </div>
@@ -25,6 +25,51 @@
                         <p class="mt-2 whitespace-pre-line text-xs leading-5 text-slate-600"><strong>Rationale:</strong> {{ $mitigation->rationale }}</p>
                     @endif
                     <p class="mt-2 text-xs text-slate-500">Source: {{ strtoupper($mitigation->source) }}</p>
+                    @if ($mitigation->reviewed_at)
+                        <p class="mt-1 text-xs text-emerald-700">Approved {{ $mitigation->reviewed_at->format('Y-m-d H:i') }}</p>
+                    @endif
+                    @if (auth()->user()->hasPermission('mitigations.manage'))
+                        <details class="mt-3 border-t border-slate-100 pt-3">
+                            <summary class="cursor-pointer text-xs font-semibold text-indigo-700">Edit recommendation</summary>
+                            <form method="POST" action="{{ route('risk-mitigations.review.update', [$userStory, $finding, $mitigation]) }}" class="mt-2 space-y-2">
+                                @csrf
+                                @method('PATCH')
+                                <label class="block text-xs font-medium text-slate-700">Recommendation
+                                    <textarea name="recommendation" rows="3" minlength="10" maxlength="5000" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm">{{ $mitigation->recommendation }}</textarea>
+                                </label>
+                                <label class="block text-xs font-medium text-slate-700">Rationale
+                                    <textarea name="rationale" rows="2" maxlength="5000" class="mt-1 block w-full rounded-lg border-slate-300 text-sm">{{ $mitigation->rationale }}</textarea>
+                                </label>
+                                <label class="block text-xs font-medium text-slate-700">Reason for revision
+                                    <textarea name="reason" rows="2" minlength="10" maxlength="2000" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></textarea>
+                                </label>
+                                <button type="submit" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">Save revision</button>
+                            </form>
+                        </details>
+                    @endif
+                    @if (auth()->user()->hasPermission('mitigations.approve') && $mitigation->status === 'pending')
+                        @if ($mitigation->audits->contains(fn ($audit) => $audit->action === 'updated' && $audit->user_id === auth()->id()))
+                            <p class="mt-2 text-xs text-amber-700">You edited this recommendation and cannot approve it.</p>
+                        @else
+                            <form method="POST" action="{{ route('risk-mitigations.review.approve', [$userStory, $finding, $mitigation]) }}" class="mt-3 space-y-2">
+                                @csrf
+                                <label class="block text-xs font-medium text-slate-700">Approval reason
+                                    <textarea name="reason" rows="2" minlength="10" maxlength="2000" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></textarea>
+                                </label>
+                                <button type="submit" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Approve recommendation</button>
+                            </form>
+                        @endif
+                    @endif
+                    @if ($mitigation->audits->isNotEmpty())
+                        <details class="mt-3 border-t border-slate-100 pt-2">
+                            <summary class="cursor-pointer text-xs font-semibold text-slate-600">Review history ({{ $mitigation->audits->count() }})</summary>
+                            <ol class="mt-2 space-y-1 text-xs text-slate-600">
+                                @foreach ($mitigation->audits as $audit)
+                                    <li>{{ ucfirst($audit->action) }} by {{ $audit->actor?->name ?? 'Former user' }} · {{ $audit->created_at->format('Y-m-d H:i') }} — {{ $audit->reason }}</li>
+                                @endforeach
+                            </ol>
+                        </details>
+                    @endif
                 </li>
             @endforeach
         </ol>

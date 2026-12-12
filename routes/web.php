@@ -23,6 +23,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RiskAssessmentController;
 use App\Http\Controllers\RiskFindingReviewController;
 use App\Http\Controllers\RiskMitigationController;
+use App\Http\Controllers\RiskMitigationReviewController;
 
 use App\Http\Controllers\UserStoryController;
 
@@ -226,6 +227,16 @@ Route::middleware('auth')->group(function () {
         [RiskMitigationController::class, 'store'])
         ->middleware('permission:mitigations.manage')
         ->name('risk-mitigations.store');
+
+    Route::patch('/user-stories/{userStory}/risk-findings/{riskFinding}/mitigations/{riskMitigation}/review',
+        [RiskMitigationReviewController::class, 'update'])
+        ->middleware('permission:mitigations.manage')
+        ->name('risk-mitigations.review.update');
+
+    Route::post('/user-stories/{userStory}/risk-findings/{riskFinding}/mitigations/{riskMitigation}/approve',
+        [RiskMitigationReviewController::class, 'approve'])
+        ->middleware('permission:mitigations.approve')
+        ->name('risk-mitigations.review.approve');
 
     /*
 
