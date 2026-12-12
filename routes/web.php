@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RiskDashboardController;
+use App\Http\Controllers\RiskReportController;
 
 use App\Http\Controllers\IntegrationController;
 
@@ -89,6 +90,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/risk-dashboard', [RiskDashboardController::class, 'index'])
         ->middleware('permission:dashboard.risks.view')
         ->name('risk-dashboard.index');
+
+    Route::get('/risk-reports', [RiskReportController::class, 'index'])
+        ->middleware('permission:reports.generate')
+        ->name('risk-reports.index');
+
+    Route::get('/risk-reports/export', [RiskReportController::class, 'export'])
+        ->middleware('permission:reports.generate')
+        ->name('risk-reports.export');
 
     /*
 

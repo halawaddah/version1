@@ -20,6 +20,9 @@
     $canViewRiskDashboard = Route::has('risk-dashboard.index')
         && $user?->hasPermission('dashboard.risks.view');
 
+    $canGenerateReports = Route::has('risk-reports.index')
+        && $user?->hasPermission('reports.generate');
+
     $canViewRiskAssessments = Route::has('risk-assessments.index')
         && $user?->hasPermission('risk-assessments.view');
 
@@ -266,7 +269,7 @@
         </div>
 
         {{-- Risk Management --}}
-        @if($canViewRiskAssessments || $canViewRiskDashboard)
+        @if($canViewRiskAssessments || $canViewRiskDashboard || $canGenerateReports)
             <div class="mt-7">
                 <p
                     class="
@@ -310,6 +313,15 @@
                                 <rect x="14" y="3" width="7" height="7" rx="1" />
                                 <rect x="3" y="14" width="7" height="7" rx="1" />
                                 <rect x="14" y="14" width="7" height="7" rx="1" />
+                            </svg>
+                        </x-sidebar-link>
+                    @endif
+                    @if($canGenerateReports)
+                        <x-sidebar-link :href="route('risk-reports.index')"
+                            :active="request()->routeIs('risk-reports.*')"
+                            label="Risk Reports">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 3h10l4 4v14H5z" /><path d="M15 3v5h4" /><path d="M8 12h8M8 16h8" />
                             </svg>
                         </x-sidebar-link>
                     @endif
