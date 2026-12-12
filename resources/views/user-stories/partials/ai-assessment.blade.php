@@ -157,6 +157,7 @@
                                 @else
                                     <p class="mt-3 text-xs text-slate-500">Not yet scored</p>
                                 @endif
+                                @include('user-stories.partials.risk-mitigations', ['finding' => $finding])
                                 <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
                                         <p class="text-xs font-bold uppercase tracking-wide text-slate-600">Human Review</p>

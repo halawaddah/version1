@@ -93,6 +93,7 @@ class RolePermissionSeeder extends Seeder
             'risk-assessments.run',
             'risk-assessments.view',
             'risk-assessments.review',
+            'mitigations.manage', // Sprint 4 draft generation
         ]);
 
         /*
