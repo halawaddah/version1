@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\RiskDashboardController;
 
 use App\Http\Controllers\IntegrationController;
 
@@ -84,6 +85,10 @@ Route::middleware('auth')->group(function () {
     )->name('dashboard');
 
 
+
+    Route::get('/risk-dashboard', [RiskDashboardController::class, 'index'])
+        ->middleware('permission:dashboard.risks.view')
+        ->name('risk-dashboard.index');
 
     /*
 

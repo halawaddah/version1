@@ -17,6 +17,9 @@
     $canViewUserStories = Route::has('user-stories.index')
         && $user?->hasPermission('user-stories.view');
 
+    $canViewRiskDashboard = Route::has('risk-dashboard.index')
+        && $user?->hasPermission('dashboard.risks.view');
+
     $canViewRiskAssessments = Route::has('risk-assessments.index')
         && $user?->hasPermission('risk-assessments.view');
 
@@ -263,7 +266,7 @@
         </div>
 
         {{-- Risk Management --}}
-        @if($canViewRiskAssessments)
+        @if($canViewRiskAssessments || $canViewRiskDashboard)
             <div class="mt-7">
                 <p
                     class="
@@ -277,6 +280,7 @@
                 </p>
 
                 <div class="space-y-1">
+                    @if($canViewRiskAssessments)
                     <x-sidebar-link
                         :href="route('risk-assessments.index')"
                         :active="request()->routeIs('risk-assessments.*')"
@@ -296,6 +300,19 @@
                             <path d="M12 17h.01" />
                         </svg>
                     </x-sidebar-link>
+                    @endif
+                    @if($canViewRiskDashboard)
+                        <x-sidebar-link :href="route('risk-dashboard.index')"
+                            :active="request()->routeIs('risk-dashboard.*')"
+                            label="Risk Dashboard">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="7" height="7" rx="1" />
+                                <rect x="14" y="3" width="7" height="7" rx="1" />
+                                <rect x="3" y="14" width="7" height="7" rx="1" />
+                                <rect x="14" y="14" width="7" height="7" rx="1" />
+                            </svg>
+                        </x-sidebar-link>
+                    @endif
                 </div>
             </div>
         @endif
