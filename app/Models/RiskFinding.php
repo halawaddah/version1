@@ -36,6 +36,12 @@ class RiskFinding extends Model
         ];
     }
 
+    /** Recommendations belong to a specific finding, not to the whole assessment. */
+    public function mitigations(): HasMany
+    {
+        return $this->hasMany(RiskMitigation::class);
+    }
+
     public function audits(): HasMany
     {
         return $this->hasMany(RiskFindingAudit::class)->orderByDesc('id');

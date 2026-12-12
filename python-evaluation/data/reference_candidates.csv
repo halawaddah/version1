@@ -1,0 +1,7 @@
+story_id,reference_id,risk_name,status,reference_probability,reference_impact,notes
+US-01,R01,Incomplete Login and Security Requirements,pending,,,Merged in initial review; independently verify
+US-02,R01,Incomplete Appointment Slot Requirements,pending,,,Initial review: insufficient evidence for numeric ratings
+US-02,R02,Authorization Requirements Ambiguity,needs_review,,,Verify whether independent requirement
+US-03,R01,Cancellation Rules Ambiguity,pending,3,4,Provisional human ratings; NOT approved reference
+US-04,R01,Unclear Specialty Matching Rules,pending,2,4,Provisional human ratings; NOT approved reference
+US-05,R01,Unclear Mitigation Recommendation Quality Criteria,pending,,,Initial review: insufficient evidence for numeric ratings

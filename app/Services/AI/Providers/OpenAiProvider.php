@@ -3,22 +3,35 @@
 namespace App\Services\AI\Providers;
 
 use App\Models\AiModelConfig;
-use App\Services\AI\Contracts\LlmProviderInterface;
+use App\Services\AI\Contracts\StructuredOutputProviderInterface;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use JsonException;
 use RuntimeException;
 
-class OpenAiProvider implements LlmProviderInterface
+class OpenAiProvider implements StructuredOutputProviderInterface
 {
     /**
      * Send a prompt to OpenAI and return
      * a structured risk assessment response.
      */
-    public function analyze(
+    public function analyze(AiModelConfig $config, string $prompt): array
+    {
+        return $this->generateStructured(
+            $config,
+            $prompt,
+            $this->riskAssessmentSchema(),
+            'user_story_risk_assessment'
+        );
+    }
+
+    public function generateStructured(
         AiModelConfig $config,
-        string $prompt
-    ): array {
+        string $prompt,
+        array $schema,
+        string $schemaName
+    ): array
+    {
         if (blank($config->api_key)) {
             throw new RuntimeException(
                 'The OpenAI API key is not configured.'
@@ -84,9 +97,9 @@ class OpenAiProvider implements LlmProviderInterface
                 'text' => [
                     'format' => [
                         'type' => 'json_schema',
-                        'name' => 'user_story_risk_assessment',
+                        'name' => $schemaName,
                         'strict' => true,
-                        'schema' => $this->riskAssessmentSchema(),
+                        'schema' => $schema,
                     ],
                 ],
             ]

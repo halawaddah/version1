@@ -3,21 +3,34 @@
 namespace App\Services\AI\Providers;
 
 use App\Models\AiModelConfig;
-use App\Services\AI\Contracts\LlmProviderInterface;
+use App\Services\AI\Contracts\StructuredOutputProviderInterface;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use JsonException;
 use RuntimeException;
 
-class GeminiProvider implements LlmProviderInterface
+class GeminiProvider implements StructuredOutputProviderInterface
 {
     /**
      * Analyze a User Story using the Gemini API.
      */
-    public function analyze(
+    public function analyze(AiModelConfig $config, string $prompt): array
+    {
+        return $this->generateStructured(
+            $config,
+            $prompt,
+            $this->riskAssessmentSchema(),
+            'user_story_risk_assessment'
+        );
+    }
+
+    public function generateStructured(
         AiModelConfig $config,
-        string $prompt
-    ): array {
+        string $prompt,
+        array $schema,
+        string $schemaName
+    ): array
+    {
         if (blank($config->api_key)) {
             throw new RuntimeException(
                 'The Gemini API key is not configured.'
@@ -106,11 +119,14 @@ class GeminiProvider implements LlmProviderInterface
         $payload = [
             'systemInstruction' => [
                 'parts' => [[
-                    'text' => 'Analyze risks using only evidence from the supplied User Story. '
-                        .'For each identified risk, estimate probability and impact on a 1–5 scale only when supported by evidence; '
-                        .'otherwise return null for both. Give scoring_evidence when scores are present. '
-                        .'Do not invent architecture or implementation details. '
-                        .'Preserve the six descriptive risk dimensions and the existing response format.',
+                    'text' => $schemaName === 'user_story_risk_assessment'
+                        ? 'Analyze risks using only evidence from the supplied User Story. '
+                            .'For each identified risk, estimate probability and impact on a 1–5 scale only when supported by evidence; '
+                            .'otherwise return null for both. Give scoring_evidence when scores are present. '
+                            .'Do not invent architecture or implementation details. '
+                            .'Preserve the six descriptive risk dimensions and the existing response format.'
+                        : 'Follow the supplied instructions. Return only valid structured JSON matching the response schema. '
+                            .'Do not invent requirements, implementation details or evidence.',
                 ]],
             ],
 
@@ -143,7 +159,7 @@ class GeminiProvider implements LlmProviderInterface
                 [
                     'responseMimeType' => 'application/json',
 
-                    'responseJsonSchema' => $this->riskAssessmentSchema(),
+                    'responseJsonSchema' => $schema,
                 ]
             ),
         ];

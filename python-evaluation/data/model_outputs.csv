@@ -1,0 +1,13 @@
+﻿story_id,prompt_version,assessment_id,risk_type_as_displayed,probability,impact
+US-01,v4,52,Security Risk,,
+US-01,v4,52,Requirement Clarity Risk,,
+US-01,v5,53,Requirement Ambiguity,3,3
+US-02,v4,50,Requirement Gap,4,4
+US-02,v4,50,Authorization Risk,,
+US-02,v5,54,Requirement Completeness,,
+US-03,v4,49,Requirement Gap,,
+US-03,v5,55,Requirement Gap,3,3
+US-04,v4,48,Requirement Gap,,
+US-04,v5,56,Requirement Completeness,,
+US-05,v4,51,Requirement Gap,4,4
+US-05,v5,57,Requirement Ambiguity,3,3

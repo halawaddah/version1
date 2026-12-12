@@ -1,0 +1,6 @@
+﻿story_id,title,project,user_story,acceptance_criteria,taiga_ref
+US-01,Secure User Login,AI-Based User Story Risk Assessment Tool,"As a user, I want to log in securely so that I can access my account.",User can enter email and password. Invalid credentials display an error. Successful login redirects to dashboard. Password is securely hashed. User session is protected.,#11
+US-02,Manage Doctor Availability,Clinic Appointment Booking System,"As a doctor, I want to define my available appointment slots so that patients can book only during available times.",No explicit acceptance criteria supplied.,#10
+US-03,Cancel Appointment,Clinic Appointment Booking System,"As a patient, I want to cancel a booked appointment so that I can manage changes in my schedule.",No explicit acceptance criteria supplied.,#8
+US-04,Search Doctors by Specialty,Clinic Appointment Booking System,"As a patient, I want to search for doctors by specialty so that I can quickly find the right doctor.",No explicit acceptance criteria supplied.,#5
+US-05,Generate Mitigation Recommendations,AI-Based User Story Risk Assessment Tool,"As a Scrum team member, I want AI-generated mitigation recommendations so that I can reduce identified risks.",Recommendation generated for each risk. Recommendation is understandable. Recommendation is saved. User can view recommendation later.,#68
