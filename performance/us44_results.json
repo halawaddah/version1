@@ -1,0 +1,38 @@
+{
+  "generated_at_utc": "2026-12-13T22:02:17.860313+00:00",
+  "environment": "local HTTP benchmark; confirm server worker count and hardware separately",
+  "base_url": "http://127.0.0.1:8001",
+  "threshold_seconds": 2.0,
+  "minimum_percent": 95,
+  "summary": [
+    {
+      "scenario": "dashboard",
+      "requests": 100,
+      "concurrent_users": 5,
+      "successful_http": 100,
+      "failed_http": 0,
+      "within_2s": 100,
+      "within_2s_percent": 100.0,
+      "min_seconds": 0.2878,
+      "median_seconds": 1.1255,
+      "p95_seconds": 1.3296,
+      "max_seconds": 1.5386,
+      "criterion_met": true
+    },
+    {
+      "scenario": "risk_matrix_drilldown",
+      "requests": 100,
+      "concurrent_users": 5,
+      "successful_http": 100,
+      "failed_http": 0,
+      "within_2s": 100,
+      "within_2s_percent": 100.0,
+      "min_seconds": 0.2437,
+      "median_seconds": 1.0271,
+      "p95_seconds": 1.1381,
+      "max_seconds": 1.2234,
+      "criterion_met": true
+    }
+  ],
+  "overall_pass": true
+}

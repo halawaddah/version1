@@ -40,7 +40,8 @@ class RiskDashboardController extends Controller
 
         // Compute story priorities from ALL current findings in project scope,
         // before display filters can hide individual risk findings.
-        $storyPriorities = $priorities->summarize((clone $query)->lazy(500), $scoring);
+        $findings = $query->get();
+        $storyPriorities = $priorities->summarize($findings, $scoring);
 
         $matrix = array_fill(1, 5, array_fill(1, 5, 0));
         $severityCounts = array_fill_keys(['Low', 'Medium', 'High', 'Critical', 'Unscored'], 0);
@@ -51,8 +52,8 @@ class RiskDashboardController extends Controller
             : null;
         $selectedCellFindings = collect();
 
-        // Fetch in chunks to avoid loading the entire assessment history.
-        foreach ($query->lazy(500) as $finding) {
+        // Reuse loaded findings to avoid querying them twice.
+        foreach ($findings as $finding) {
             $probability = $finding->probability;
             $impact = $finding->impact;
             $valid = $probability !== null && $impact !== null

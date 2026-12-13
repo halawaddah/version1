@@ -25,3 +25,14 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# Performance environment - contains local configuration
+.env.performance
+.env.performance.*
+
+# Temporary diagnostic and backup files
+check-http-kernel.php
+*.php.bak
+*.php.backup
+
+# Local Sprint 4 archives
+sprint4-*.zip
