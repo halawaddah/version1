@@ -180,6 +180,12 @@ class PermissionSeeder extends Seeder
                 'is_system' => true,
             ],
             [
+                'name' => 'Track Mitigation Execution',
+                'slug' => 'mitigations.execute',
+                'description' => 'Activate and update execution status of approved mitigation actions.',
+                'is_system' => true,
+            ],
+            [
                 'name' => 'View Risk Dashboard',
                 'slug' => 'dashboard.risks.view',
                 'description' => 'View risk dashboard and risk matrix.',

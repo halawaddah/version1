@@ -6,11 +6,12 @@ use App\Models\Project;
 use App\Models\RiskAssessment;
 use App\Models\RiskFinding;
 use App\Services\RiskScoringService;
+use App\Services\UserStoryRiskPriorityService;
 use Illuminate\Http\Request;
 
 class RiskDashboardController extends Controller
 {
-    public function index(Request $request, RiskScoringService $scoring)
+    public function index(Request $request, RiskScoringService $scoring, UserStoryRiskPriorityService $priorities)
     {
         $filters = $request->validate([
             'project' => ['nullable', 'integer', 'exists:projects,id'],
@@ -36,6 +37,10 @@ class RiskDashboardController extends Controller
                 $q->where('project_id', $filters['project'])
             );
         }
+
+        // Compute story priorities from ALL current findings in project scope,
+        // before display filters can hide individual risk findings.
+        $storyPriorities = $priorities->summarize((clone $query)->lazy(500), $scoring);
 
         $matrix = array_fill(1, 5, array_fill(1, 5, 0));
         $severityCounts = array_fill_keys(['Low', 'Medium', 'High', 'Critical', 'Unscored'], 0);
@@ -85,6 +90,7 @@ class RiskDashboardController extends Controller
                 'score' => $valid ? $finding->risk_score : null,
                 'severity' => $severity,
                 'review_status' => $finding->review_status,
+                'story_priority' => $storyPriorities[$finding->riskAssessment->user_story_id] ?? null,
             ];
             $rows->push($row);
 
@@ -101,6 +107,7 @@ class RiskDashboardController extends Controller
             'filters' => $filters,
             'projects' => Project::query()->orderBy('name')->get(['id', 'name']),
             'matrix' => $matrix,
+            'storyPriorities' => collect($storyPriorities)->sortByDesc(fn ($item) => $item['score'] ?? -1)->values(),
             'selectedMatrixCell' => $selectedMatrixCell,
             'selectedCellFindings' => $selectedCellFindings,
             'severityCounts' => $severityCounts,

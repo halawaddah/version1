@@ -111,6 +111,7 @@
                                 <th scope="col" class="px-3 py-2">Score</th>
                                 <th scope="col" class="px-3 py-2">Severity</th>
                                 <th scope="col" class="px-3 py-2">Review</th>
+                                <th scope="col" class="px-3 py-2">Story Priority</th>
                             </tr></thead>
                             <tbody class="divide-y">
                                 @forelse($selectedCellFindings as $finding)
@@ -128,15 +129,49 @@
                                         <td class="px-3 py-2">{{ $finding['score'] }}</td>
                                         <td class="px-3 py-2">{{ $finding['severity'] }}</td>
                                         <td class="px-3 py-2">{{ ucfirst($finding['review_status'] ?? 'Unknown') }}</td>
+                                        <td class="px-3 py-2">{{ $finding['story_priority']['priority'] ?? 'Unscored' }} ({{ $finding['story_priority']['score'] ?? '—' }})</td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="9" class="p-4 text-center text-gray-500">No risks in this matrix cell for the selected filters.</td></tr>
+                                    <tr><td colspan="10" class="p-4 text-center text-gray-500">No risks in this matrix cell for the selected filters.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
                 </section>
             @endif
+
+            <section id="story-risk-priority" class="rounded-xl border bg-white p-5 shadow-sm" aria-label="User Story risk priorities">
+                <h3 class="text-lg font-semibold">User Story Risk Priority (US-35 / US-39)</h3>
+                <p class="mt-1 text-sm text-gray-600">Each story is prioritized by its highest valid Risk Score from its latest completed assessment (maximum risk rule). This is a risk-based indicator, not a manually assigned Scrum backlog priority. Unscored findings are not treated as Low risk. Project filter applies; severity and review filters do not alter the overall story priority.</p>
+                <div class="mt-4 overflow-x-auto">
+                    <table class="min-w-full divide-y text-left text-sm">
+                        <thead class="bg-gray-50"><tr>
+                            <th scope="col" class="px-3 py-2">Project</th>
+                            <th scope="col" class="px-3 py-2">User Story</th>
+                            <th scope="col" class="px-3 py-2">Highest Risk Score</th>
+                            <th scope="col" class="px-3 py-2">Story Risk Priority</th>
+                            <th scope="col" class="px-3 py-2">Scored / Total Risks</th>
+                            <th scope="col" class="px-3 py-2">Unscored Risks</th>
+                        </tr></thead>
+                        <tbody class="divide-y">
+                            @forelse($storyPriorities as $priority)
+                                <tr>
+                                    <td class="px-3 py-2">{{ $priority['project']?->name ?? '—' }}</td>
+                                    <td class="px-3 py-2">
+                                        <a class="text-indigo-700 underline" href="{{ route('user-stories.show', $priority['story']) }}">{{ $priority['story']->subject }}</a>
+                                    </td>
+                                    <td class="px-3 py-2">{{ $priority['score'] ?? '—' }}</td>
+                                    <td class="px-3 py-2 font-semibold">{{ $priority['priority'] }}</td>
+                                    <td class="px-3 py-2">{{ $priority['scored_findings'] }} / {{ $priority['total_findings'] }}</td>
+                                    <td class="px-3 py-2">{{ $priority['unscored_findings'] }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="p-4 text-center text-gray-500">No assessed user stories with risk findings in this project scope.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
             <section class="rounded-xl border bg-white p-5 shadow-sm">
                 <h3 class="text-lg font-semibold">Review status</h3>
@@ -159,6 +194,7 @@
                             <th scope="col" class="px-3 py-2">Score</th>
                             <th scope="col" class="px-3 py-2">Severity</th>
                             <th scope="col" class="px-3 py-2">Review</th>
+                            <th scope="col" class="px-3 py-2">Story Priority</th>
                         </tr></thead>
                         <tbody class="divide-y">
                         @forelse($findings as $finding)
@@ -175,9 +211,10 @@
                                 <td class="px-3 py-2">{{ $finding['score'] ?? '—' }}</td>
                                 <td class="px-3 py-2">{{ $finding['severity'] }}</td>
                                 <td class="px-3 py-2">{{ ucfirst($finding['review_status'] ?? 'Unknown') }}</td>
+                                <td class="px-3 py-2">{{ $finding['story_priority']['priority'] ?? 'Unscored' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="p-5 text-center text-gray-500">No matching risk findings.</td></tr>
+                            <tr><td colspan="9" class="p-5 text-center text-gray-500">No matching risk findings.</td></tr>
                         @endforelse
                         </tbody>
                     </table>

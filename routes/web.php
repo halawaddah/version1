@@ -26,6 +26,7 @@ use App\Http\Controllers\RiskAssessmentController;
 use App\Http\Controllers\RiskFindingReviewController;
 use App\Http\Controllers\RiskMitigationController;
 use App\Http\Controllers\RiskMitigationReviewController;
+use App\Http\Controllers\RiskMitigationExecutionController;
 
 use App\Http\Controllers\UserStoryController;
 
@@ -251,6 +252,17 @@ Route::middleware('auth')->group(function () {
         [RiskMitigationReviewController::class, 'approve'])
         ->middleware('permission:mitigations.approve')
         ->name('risk-mitigations.review.approve');
+
+    // US-31: execution progress is distinct from recommendation approval.
+    Route::post('/user-stories/{userStory}/risk-findings/{riskFinding}/mitigations/{riskMitigation}/execution',
+        [RiskMitigationExecutionController::class, 'activate'])
+        ->middleware('permission:mitigations.execute')
+        ->name('risk-mitigations.execution.activate');
+
+    Route::patch('/user-stories/{userStory}/risk-findings/{riskFinding}/mitigations/{riskMitigation}/execution',
+        [RiskMitigationExecutionController::class, 'update'])
+        ->middleware('permission:mitigations.execute')
+        ->name('risk-mitigations.execution.update');
 
     /*
 

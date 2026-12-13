@@ -192,4 +192,70 @@ class RiskDashboardTest extends TestCase
             ->assertForbidden();
     }
 
+
+    public function test_story_priority_uses_max_valid_risk_in_latest_completed_assessment(): void
+    {
+        $story = $this->story('PRIORITY', 'P1');
+        $this->finding($story, 5, 5); // historical Critical: must not count
+        $assessment = RiskAssessment::create(['user_story_id' => $story->id, 'status' => 'completed']);
+        $assessment->findings()->create(['type' => 'Gap', 'description' => 'Low risk', 'probability' => 1, 'impact' => 2, 'risk_score' => 2]);
+        $assessment->findings()->create(['type' => 'Gap', 'description' => 'High risk', 'probability' => 4, 'impact' => 3, 'risk_score' => 12]);
+
+        $this->actingAs($this->actor(true))->get(route('risk-dashboard.index'))
+            ->assertOk()
+            ->assertViewHas('storyPriorities', fn ($items) => $items->count() === 1
+                && $items->first()['score'] === 12
+                && $items->first()['priority'] === 'High'
+                && $items->first()['scored_findings'] === 2)
+            ->assertSee('User Story Risk Priority');
+    }
+
+    public function test_story_priority_stays_unscored_without_valid_ratings(): void
+    {
+        $story = $this->story('NO-SCORE', 'P1');
+        $this->finding($story, null, null);
+        $this->actingAs($this->actor(true))->get(route('risk-dashboard.index'))
+            ->assertViewHas('storyPriorities', fn ($items) => $items->first()['score'] === null
+                && $items->first()['priority'] === 'Unscored'
+                && $items->first()['unscored_findings'] === 1);
+    }
+
+    public function test_story_priority_does_not_change_with_severity_or_review_filters(): void
+    {
+        $story = $this->story('FILTER-PRIORITY', 'P1');
+        $assessment = RiskAssessment::create(['user_story_id' => $story->id, 'status' => 'completed']);
+        $assessment->findings()->create(['type' => 'Gap', 'description' => 'Critical risk', 'probability' => 5, 'impact' => 5, 'risk_score' => 25, 'review_status' => 'pending']);
+        $assessment->findings()->create(['type' => 'Gap', 'description' => 'Low risk', 'probability' => 1, 'impact' => 1, 'risk_score' => 1, 'review_status' => 'approved']);
+
+        $this->actingAs($this->actor(true))->get(route('risk-dashboard.index', ['severity' => 'Low', 'review_status' => 'approved']))
+            ->assertViewHas('totalFindings', 1)
+            ->assertViewHas('storyPriorities', fn ($items) => $items->first()['score'] === 25
+                && $items->first()['priority'] === 'Critical');
+    }
+
+    public function test_story_priority_is_scoped_to_selected_project(): void
+    {
+        $first = $this->story('FIRST-PRIORITY', 'P1');
+        $second = $this->story('SECOND-PRIORITY', 'P2');
+        $this->finding($first, 2, 2);
+        $this->finding($second, 5, 5);
+        $this->actingAs($this->actor(true))->get(route('risk-dashboard.index', ['project' => $first->project_id]))
+            ->assertViewHas('storyPriorities', fn ($items) => $items->count() === 1
+                && $items->first()['story']->id === $first->id
+                && $items->first()['priority'] === 'Low');
+    }
+
+    public function test_story_priority_is_visible_in_selected_matrix_cell(): void
+    {
+        $story = $this->story('CELL-PRIORITY', 'P1');
+        $assessment = RiskAssessment::create(['user_story_id' => $story->id, 'status' => 'completed']);
+        $assessment->findings()->create(['type' => 'Gap', 'description' => 'Matrix cell risk', 'probability' => 2, 'impact' => 2, 'risk_score' => 4]);
+        $assessment->findings()->create(['type' => 'Gap', 'description' => 'Critical story risk', 'probability' => 5, 'impact' => 5, 'risk_score' => 25]);
+        $this->actingAs($this->actor(true))->get(route('risk-dashboard.index', ['matrix_probability' => 2, 'matrix_impact' => 2]))
+            ->assertOk()
+            ->assertViewHas('selectedCellFindings', fn ($items) => $items->count() === 1
+                && $items->first()['story_priority']['priority'] === 'Critical')
+            ->assertSee('Story Priority');
+    }
+
 }

@@ -34,6 +34,11 @@ class RiskMitigation extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    public function execution(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(RiskMitigationExecution::class);
+    }
+
     public function riskFinding(): BelongsTo
     {
         return $this->belongsTo(RiskFinding::class);

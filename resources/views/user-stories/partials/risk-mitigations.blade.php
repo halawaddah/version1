@@ -60,6 +60,50 @@
                             </form>
                         @endif
                     @endif
+                    {{-- Execution progress is separate from the recommendation's review status. --}}
+                    @if ($mitigation->execution)
+                        <div class="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3">
+                            <p class="text-xs font-semibold text-sky-900">Execution: {{ ucwords(str_replace('_', ' ', $mitigation->execution->status)) }}</p>
+                            @if ($mitigation->status !== 'approved')
+                                <p class="mt-1 text-xs text-amber-700">Tracking is on hold: this recommendation is no longer approved.</p>
+                            @endif
+                            @if (auth()->user()->hasPermission('mitigations.execute') && $mitigation->status === 'approved')
+                                <form method="POST" action="{{ route('risk-mitigations.execution.update', [$userStory, $finding, $mitigation]) }}" class="mt-2 space-y-2">
+                                    @csrf
+                                    @method('PATCH')
+                                    <label class="block text-xs font-medium text-slate-700">Execution status
+                                        <select name="status" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm">
+                                            @foreach (['not_started' => 'Not Started', 'in_progress' => 'In Progress', 'blocked' => 'Blocked', 'completed' => 'Completed'] as $value => $label)
+                                                <option value="{{ $value }}" @selected($mitigation->execution->status === $value)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                    </label>
+                                    <label class="block text-xs font-medium text-slate-700">Reason for status change
+                                        <textarea name="reason" minlength="10" maxlength="2000" rows="2" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></textarea>
+                                    </label>
+                                    <button type="submit" class="rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white">Update execution</button>
+                                </form>
+                            @endif
+                            @if ($mitigation->execution->audits->isNotEmpty())
+                                <details class="mt-2 border-t border-sky-200 pt-2">
+                                    <summary class="cursor-pointer text-xs font-semibold text-sky-800">Execution history ({{ $mitigation->execution->audits->count() }})</summary>
+                                    <ol class="mt-2 space-y-1 text-xs text-slate-600">
+                                        @foreach ($mitigation->execution->audits as $executionAudit)
+                                            <li>{{ $executionAudit->old_status ? ucwords(str_replace('_', ' ', $executionAudit->old_status)) : 'Activated' }} → {{ ucwords(str_replace('_', ' ', $executionAudit->new_status)) }} by {{ $executionAudit->actor?->name ?? 'Former user' }} · {{ $executionAudit->created_at->format('Y-m-d H:i') }} — {{ $executionAudit->reason }}</li>
+                                        @endforeach
+                                    </ol>
+                                </details>
+                            @endif
+                        </div>
+                    @elseif ($mitigation->status === 'approved' && auth()->user()->hasPermission('mitigations.execute'))
+                        <form method="POST" action="{{ route('risk-mitigations.execution.activate', [$userStory, $finding, $mitigation]) }}" class="mt-3 space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3">
+                            @csrf
+                            <label class="block text-xs font-medium text-slate-700">Reason for starting execution tracking
+                                <textarea name="reason" minlength="10" maxlength="2000" rows="2" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></textarea>
+                            </label>
+                            <button type="submit" class="rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white">Activate Execution Tracking</button>
+                        </form>
+                    @endif
                     @if ($mitigation->audits->isNotEmpty())
                         <details class="mt-3 border-t border-slate-100 pt-2">
                             <summary class="cursor-pointer text-xs font-semibold text-slate-600">Review history ({{ $mitigation->audits->count() }})</summary>
