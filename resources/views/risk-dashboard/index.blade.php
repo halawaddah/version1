@@ -70,7 +70,13 @@
                                         $score = $probability * $impact;
                                         $shade = $score <= 4 ? 'bg-green-100' : ($score <= 9 ? 'bg-yellow-100' : ($score <= 16 ? 'bg-orange-100' : 'bg-red-100'));
                                     @endphp
-                                    <td class="border p-3 font-semibold {{ $shade }}" title="Score {{ $score }}">{{ $matrix[$probability][$impact] }}</td>
+                                    <td class="border p-3 font-semibold {{ $shade }}" title="Score {{ $score }}">
+                                        <a href="{{ route('risk-dashboard.index', array_merge(collect($filters)->except(['matrix_probability', 'matrix_impact'])->all(), ['matrix_probability' => $probability, 'matrix_impact' => $impact])) }}"
+                                           class="inline-flex min-h-9 min-w-9 items-center justify-center rounded underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700 {{ ($selectedMatrixCell['probability'] ?? null) === $probability && ($selectedMatrixCell['impact'] ?? null) === $impact ? 'ring-2 ring-indigo-700' : '' }}"
+                                           aria-label="View risks with probability {{ $probability }} and impact {{ $impact }}">
+                                            {{ $matrix[$probability][$impact] }}
+                                        </a>
+                                    </td>
                                 @endfor
                                 </tr>
                             @endfor
@@ -79,6 +85,58 @@
                 </div>
                 <p class="mt-3 text-xs text-gray-600">Severity bands: Low 1–4 · Medium 5–9 · High 10–16 · Critical 17–25.</p>
             </section>
+
+            @if($selectedMatrixCell !== null)
+                <section id="matrix-details" aria-label="Selected matrix cell risk details" class="rounded-xl border border-indigo-200 bg-white p-5 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-lg font-semibold">Matrix Risk Details</h3>
+                            <p class="mt-1 text-sm text-gray-600">
+                                Probability {{ $selectedMatrixCell['probability'] }} × Impact {{ $selectedMatrixCell['impact'] }}
+                                = {{ $selectedMatrixCell['probability'] * $selectedMatrixCell['impact'] }}
+                                — {{ $selectedCellFindings->count() }} matching risk(s)
+                            </p>
+                        </div>
+                        <a class="text-sm text-indigo-700 underline" href="{{ route('risk-dashboard.index', collect($filters)->except(['matrix_probability', 'matrix_impact'])->all()) }}">Clear cell selection</a>
+                    </div>
+                    <div class="mt-4 overflow-x-auto">
+                        <table class="min-w-full divide-y text-left text-sm">
+                            <thead class="bg-gray-50"><tr>
+                                <th scope="col" class="px-3 py-2">Project</th>
+                                <th scope="col" class="px-3 py-2">User Story</th>
+                                <th scope="col" class="px-3 py-2">Risk Finding</th>
+                                <th scope="col" class="px-3 py-2">Description</th>
+                                <th scope="col" class="px-3 py-2">P</th>
+                                <th scope="col" class="px-3 py-2">I</th>
+                                <th scope="col" class="px-3 py-2">Score</th>
+                                <th scope="col" class="px-3 py-2">Severity</th>
+                                <th scope="col" class="px-3 py-2">Review</th>
+                            </tr></thead>
+                            <tbody class="divide-y">
+                                @forelse($selectedCellFindings as $finding)
+                                    <tr>
+                                        <td class="px-3 py-2">{{ $finding['project']?->name ?? '—' }}</td>
+                                        <td class="px-3 py-2">
+                                            @if($finding['story'])
+                                                <a class="text-indigo-700 underline" href="{{ route('user-stories.show', $finding['story']) }}">{{ $finding['story']->subject }}</a>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-2">{{ $finding['type'] }}</td>
+                                        <td class="px-3 py-2">{{ $finding['description'] }}</td>
+                                        <td class="px-3 py-2">{{ $finding['probability'] }}</td>
+                                        <td class="px-3 py-2">{{ $finding['impact'] }}</td>
+                                        <td class="px-3 py-2">{{ $finding['score'] }}</td>
+                                        <td class="px-3 py-2">{{ $finding['severity'] }}</td>
+                                        <td class="px-3 py-2">{{ ucfirst($finding['review_status'] ?? 'Unknown') }}</td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="9" class="p-4 text-center text-gray-500">No risks in this matrix cell for the selected filters.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
 
             <section class="rounded-xl border bg-white p-5 shadow-sm">
                 <h3 class="text-lg font-semibold">Review status</h3>

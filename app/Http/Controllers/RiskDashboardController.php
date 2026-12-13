@@ -16,6 +16,8 @@ class RiskDashboardController extends Controller
             'project' => ['nullable', 'integer', 'exists:projects,id'],
             'severity' => ['nullable', 'in:Low,Medium,High,Critical,Unscored'],
             'review_status' => ['nullable', 'in:pending,approved'],
+            'matrix_probability' => ['nullable', 'integer', 'between:1,5', 'required_with:matrix_impact'],
+            'matrix_impact' => ['nullable', 'integer', 'between:1,5', 'required_with:matrix_probability'],
         ]);
 
         // One historical snapshot per story: the latest COMPLETED assessment.
@@ -39,6 +41,10 @@ class RiskDashboardController extends Controller
         $severityCounts = array_fill_keys(['Low', 'Medium', 'High', 'Critical', 'Unscored'], 0);
         $reviewCounts = ['pending' => 0, 'approved' => 0];
         $rows = collect();
+        $selectedMatrixCell = isset($filters['matrix_probability'], $filters['matrix_impact'])
+            ? ['probability' => (int) $filters['matrix_probability'], 'impact' => (int) $filters['matrix_impact']]
+            : null;
+        $selectedCellFindings = collect();
 
         // Fetch in chunks to avoid loading the entire assessment history.
         foreach ($query->lazy(500) as $finding) {
@@ -68,9 +74,10 @@ class RiskDashboardController extends Controller
                 $matrix[$probability][$impact]++;
             }
 
-            $rows->push([
+            $row = [
                 'id' => $finding->id,
                 'type' => $finding->type,
+                'description' => $finding->description,
                 'story' => $finding->riskAssessment->userStory,
                 'project' => $finding->riskAssessment->userStory?->project,
                 'probability' => $valid ? $probability : null,
@@ -78,13 +85,24 @@ class RiskDashboardController extends Controller
                 'score' => $valid ? $finding->risk_score : null,
                 'severity' => $severity,
                 'review_status' => $finding->review_status,
-            ]);
+            ];
+            $rows->push($row);
+
+            // Drill-down is based on precisely the same filtered findings as the matrix.
+            // Keep this independent of the first-100 general table limit.
+            if ($selectedMatrixCell !== null && $valid
+                && (int) $probability === $selectedMatrixCell['probability']
+                && (int) $impact === $selectedMatrixCell['impact']) {
+                $selectedCellFindings->push($row);
+            }
         }
 
         return view('risk-dashboard.index', [
             'filters' => $filters,
             'projects' => Project::query()->orderBy('name')->get(['id', 'name']),
             'matrix' => $matrix,
+            'selectedMatrixCell' => $selectedMatrixCell,
+            'selectedCellFindings' => $selectedCellFindings,
             'severityCounts' => $severityCounts,
             'reviewCounts' => $reviewCounts,
             'totalFindings' => $rows->count(),

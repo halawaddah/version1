@@ -135,4 +135,61 @@ class RiskDashboardTest extends TestCase
             ->get(route('risk-dashboard.index', ['severity' => 'unknown']))
             ->assertSessionHasErrors('severity');
     }
+    public function test_matrix_cell_shows_matching_risks_and_story_links_only(): void
+    {
+        $matching = $this->story('DRILL-MATCH', 'P1');
+        $other = $this->story('DRILL-OTHER', 'P2');
+        $this->finding($matching, 3, 4, 'approved');
+        $this->finding($other, 1, 1);
+
+        $this->actingAs($this->actor(true))
+            ->get(route('risk-dashboard.index', ['matrix_probability' => 3, 'matrix_impact' => 4]))
+            ->assertOk()
+            ->assertViewHas('selectedCellFindings', fn ($rows) => $rows->count() === 1
+                && $rows->first()['story']->id === $matching->id
+                && $rows->first()['score'] === 12)
+            ->assertSee('Matrix Risk Details')
+            ->assertSee('Story DRILL-MATCH')
+            ->assertSee(route('user-stories.show', $matching), false);
+    }
+
+    public function test_matrix_cell_respects_dashboard_filters(): void
+    {
+        $first = $this->story('DRILL-A', 'P1');
+        $second = $this->story('DRILL-B', 'P2');
+        $this->finding($first, 2, 3, 'approved');
+        $this->finding($second, 2, 3, 'pending');
+
+        $this->actingAs($this->actor(true))
+            ->get(route('risk-dashboard.index', [
+                'project' => $first->project_id,
+                'matrix_probability' => 2,
+                'matrix_impact' => 3,
+            ]))
+            ->assertOk()
+            ->assertViewHas('selectedCellFindings', fn ($rows) => $rows->count() === 1
+                && $rows->first()['story']->id === $first->id);
+    }
+
+    public function test_matrix_drilldown_rejects_invalid_or_partial_coordinates(): void
+    {
+        $actor = $this->actor(true);
+        $this->actingAs($actor)
+            ->get(route('risk-dashboard.index', ['matrix_probability' => 6, 'matrix_impact' => 1]))
+            ->assertSessionHasErrors('matrix_probability');
+        $this->actingAs($actor)
+            ->get(route('risk-dashboard.index', ['matrix_probability' => 2]))
+            ->assertSessionHasErrors('matrix_impact');
+        $this->actingAs($actor)
+            ->get(route('risk-dashboard.index', ['matrix_impact' => 2]))
+            ->assertSessionHasErrors('matrix_probability');
+    }
+
+    public function test_matrix_drilldown_still_requires_dashboard_permission(): void
+    {
+        $this->actingAs($this->actor(false))
+            ->get(route('risk-dashboard.index', ['matrix_probability' => 2, 'matrix_impact' => 2]))
+            ->assertForbidden();
+    }
+
 }
