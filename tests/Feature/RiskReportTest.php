@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\UserStory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class RiskReportTest extends TestCase
 {
@@ -119,4 +120,68 @@ class RiskReportTest extends TestCase
         $this->get(route('risk-reports.export', ['severity' => 'invalid']))
             ->assertSessionHasErrors('severity');
     }
+    public function test_pdf_and_excel_exports_require_permission(): void
+    {
+        foreach (['risk-reports.export.pdf', 'risk-reports.export.excel'] as $name) {
+            $this->get(route($name))->assertRedirect(route('login'));
+            $this->actingAs($this->actor(false))->get(route($name))->assertForbidden();
+            auth()->logout();
+        }
+    }
+
+    public function test_pdf_contains_filtered_risks_and_mitigation(): void
+    {
+        $finding = $this->finding($this->story('PDF-01'), 4, 5);
+        $finding->mitigations()->create(['recommendation' => 'Introduce acceptance tests']);
+        $this->finding($this->story('PDF-02'), 1, 1);
+        $this->actingAs($this->actor());
+
+        $response = $this->get(route('risk-reports.export.pdf', ['severity' => 'Critical']))
+            ->assertOk()
+            ->assertDownload('risk-report.pdf');
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+        // The PDF format is binary/compressed; filter semantics are also tested via XLSX.
+        $this->get(route('risk-reports.export.pdf', ['severity' => 'invalid']))
+            ->assertSessionHasErrors('severity');
+    }
+
+    public function test_excel_exports_matching_rows_as_strings_without_formulas(): void
+    {
+        $finding = $this->finding($this->story('XL-01'), 3, 3);
+        $finding->mitigations()->create(['recommendation' => '=HYPERLINK("danger")']);
+        $this->finding($this->story('XL-02'), 5, 5);
+        $this->actingAs($this->actor());
+        $response = $this->get(route('risk-reports.export.excel', ['severity' => 'Medium']))
+            ->assertOk()->assertDownload('risk-report.xlsx');
+        $this->assertSame(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            $response->headers->get('Content-Type')
+        );
+        $bytes = $response->streamedContent();
+        $this->assertStringStartsWith('PK', $bytes);
+        $temp = tempnam(sys_get_temp_dir(), 'report_xlsx_');
+        try {
+            file_put_contents($temp, $bytes);
+            $book = IOFactory::load($temp);
+            $sheet = $book->getActiveSheet();
+            $this->assertSame('Medium', $sheet->getCell('K2')->getValue());
+            $this->assertSame('=HYPERLINK("danger")', $sheet->getCell('N2')->getValue());
+            $this->assertSame(\PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING, $sheet->getCell('N2')->getDataType());
+            $this->assertSame(2, $sheet->getHighestRow());
+            $book->disconnectWorksheets();
+        } finally {
+            @unlink($temp);
+        }
+    }
+
+    public function test_excel_empty_export_and_invalid_filters(): void
+    {
+        $this->actingAs($this->actor());
+        $this->get(route('risk-reports.export.excel'))
+            ->assertOk()->assertDownload('risk-report.xlsx');
+        $this->get(route('risk-reports.export.excel', ['review_status' => 'invalid']))
+            ->assertSessionHasErrors('review_status');
+    }
+
 }

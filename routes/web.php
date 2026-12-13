@@ -21,12 +21,12 @@ use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\ProfileController;
 
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\RiskMitigationExecutionController;
 
 use App\Http\Controllers\RiskAssessmentController;
 use App\Http\Controllers\RiskFindingReviewController;
 use App\Http\Controllers\RiskMitigationController;
 use App\Http\Controllers\RiskMitigationReviewController;
-use App\Http\Controllers\RiskMitigationExecutionController;
 
 use App\Http\Controllers\UserStoryController;
 
@@ -99,6 +99,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/risk-reports/export', [RiskReportController::class, 'export'])
         ->middleware('permission:reports.generate')
         ->name('risk-reports.export');
+
+    Route::get('/risk-reports/export/pdf', [RiskReportController::class, 'exportPdf'])
+        ->middleware('permission:reports.generate')
+        ->name('risk-reports.export.pdf');
+
+    Route::get('/risk-reports/export/excel', [RiskReportController::class, 'exportExcel'])
+        ->middleware('permission:reports.generate')
+        ->name('risk-reports.export.excel');
 
     /*
 

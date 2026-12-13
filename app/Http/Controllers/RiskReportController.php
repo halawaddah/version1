@@ -9,6 +9,11 @@ use App\Services\RiskScoringService;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Dompdf\Dompdf;
+use Dompdf\Options;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class RiskReportController extends Controller
 {
@@ -117,18 +122,97 @@ class RiskReportController extends Controller
         ]);
     }
 
+    /** PDF and XLSX use exactly the same latest-completed snapshot and filters as CSV. */
+    public function exportPdf(Request $request, RiskScoringService $scoring)
+    {
+        $filters = $this->filters($request);
+        $rows = iterator_to_array($this->matchingRows($filters, $scoring), false);
+
+        $options = new Options();
+        $options->set('isRemoteEnabled', false);
+        $options->set('defaultFont', 'DejaVu Sans');
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml(view('risk-reports.pdf', [
+            'rows' => $rows,
+            'filters' => $filters,
+        ])->render(), 'UTF-8');
+        $dompdf->setPaper('a4', 'portrait');
+        $dompdf->render();
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="risk-report.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function exportExcel(Request $request, RiskScoringService $scoring): StreamedResponse
+    {
+        $filters = $this->filters($request);
+        return response()->streamDownload(function () use ($filters, $scoring) {
+            $workbook = new Spreadsheet();
+            try {
+                $sheet = $workbook->getActiveSheet();
+                $sheet->setTitle('Risk Report');
+                $columns = $this->reportColumns();
+                foreach (array_values($columns) as $index => $heading) {
+                    $sheet->setCellValueExplicit([$index + 1, 1], $heading, DataType::TYPE_STRING);
+                }
+                $rowNumber = 2;
+                foreach ($this->matchingRows($filters, $scoring) as $row) {
+                    foreach (array_values($columns) as $index => $key) {
+                        // Explicit string type prevents untrusted story/mitigation text
+                        // beginning with =, +, -, or @ being evaluated as a formula.
+                        $sheet->setCellValueExplicit(
+                            [$index + 1, $rowNumber],
+                            (string) ($row[$key] ?? ''),
+                            DataType::TYPE_STRING
+                        );
+                    }
+                    $rowNumber++;
+                }
+                $lastColumn = $sheet->getHighestColumn();
+                $sheet->getStyle('A1:' . $lastColumn . '1')->getFont()->setBold(true);
+                $sheet->getStyle('A1:' . $lastColumn . '1')->getFill()
+                    ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+                    ->getStartColor()->setARGB('FFE8EDF6');
+                $sheet->freezePane('A2');
+                $sheet->setAutoFilter('A1:' . $lastColumn . max(1, $rowNumber - 1));
+                foreach (range(1, count($columns)) as $col) {
+                    $sheet->getColumnDimensionByColumn($col)->setWidth(22);
+                }
+                $sheet->getColumnDimension('C')->setWidth(36);
+                $sheet->getColumnDimension('G')->setWidth(55);
+                $sheet->getColumnDimension('N')->setWidth(55);
+                $sheet->getColumnDimension('O')->setWidth(55);
+                (new Xlsx($workbook))->save('php://output');
+            } finally {
+                $workbook->disconnectWorksheets();
+            }
+        }, 'risk-report.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** Preserve the established CSV column order for XLSX. */
+    private function reportColumns(): array
+    {
+        return [
+            'project', 'story_id', 'story_subject', 'assessment_id', 'finding_id',
+            'risk_type', 'risk_description', 'probability', 'impact', 'risk_score',
+            'severity', 'finding_review_status', 'mitigation_id', 'recommendation',
+            'rationale', 'mitigation_status',
+        ];
+    }
+
     public function export(Request $request, RiskScoringService $scoring): StreamedResponse
     {
         $filters = $this->filters($request);
         return response()->streamDownload(function () use ($filters, $scoring) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF"); // UTF-8 BOM for spreadsheet compatibility.
-            $columns = [
-                'project', 'story_id', 'story_subject', 'assessment_id', 'finding_id',
-                'risk_type', 'risk_description', 'probability', 'impact', 'risk_score',
-                'severity', 'finding_review_status', 'mitigation_id', 'recommendation',
-                'rationale', 'mitigation_status',
-            ];
+            $columns = $this->reportColumns();
             fputcsv($handle, $columns);
             foreach ($this->matchingRows($filters, $scoring) as $row) {
                 // A leading =, +, -, @, tab or line break can become an Excel formula.

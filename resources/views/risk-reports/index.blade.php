@@ -34,12 +34,14 @@
                     <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Apply filters</button>
                     <a href="{{ route('risk-reports.index') }}" class="text-sm text-indigo-700 underline">Reset</a>
                     <a href="{{ route('risk-reports.export', $filters) }}" class="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-700">Download CSV</a>
+                    <a href="{{ route('risk-reports.export.pdf', $filters) }}" class="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-700">Download PDF</a>
+                    <a href="{{ route('risk-reports.export.excel', $filters) }}" class="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-700">Download Excel</a>
                 </div>
             </form>
             <section class="rounded-xl border bg-white p-5 shadow-sm">
                 <h3 class="text-lg font-semibold">Risk and mitigation report</h3>
                 <p class="mt-2 text-sm text-gray-600">{{ $totalRows }} report rows. Findings with several mitigations appear multiple times.</p>
-                @if($resultsLimited)<p class="mt-2 text-sm text-amber-700">Showing the first 100 rows. CSV export includes all matching rows.</p>@endif
+                @if($resultsLimited)<p class="mt-2 text-sm text-amber-700">Showing the first 100 rows. CSV, PDF, and Excel export include all matching rows.</p>@endif
                 <div class="mt-4 overflow-x-auto">
                     <table class="min-w-full divide-y text-left text-sm">
                         <thead class="bg-gray-50"><tr>
