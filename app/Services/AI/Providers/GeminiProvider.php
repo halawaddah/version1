@@ -227,6 +227,24 @@ class GeminiProvider implements StructuredOutputProviderInterface
 
         /*
         |--------------------------------------------------------------------------
+        | Validate Gemini Finish Reason
+        |--------------------------------------------------------------------------
+        |
+        | A non-normal finish must not be accepted, even if the returned text
+        | happens to be syntactically valid JSON.
+        |
+        */
+
+        $finishReason = $response->json('candidates.0.finishReason');
+
+        if (filled($finishReason) && $finishReason !== 'STOP') {
+            throw new RuntimeException(
+                "Gemini API response did not complete normally (finish reason: {$finishReason})."
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
         | Decode structured JSON
         |--------------------------------------------------------------------------
         */
