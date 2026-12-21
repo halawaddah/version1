@@ -216,6 +216,87 @@ class OpenAiProviderTest extends TestCase
         );
     }
 
+    public function test_retries_temporary_server_error_then_succeeds(): void
+    {
+        $expected = $this->validAssessment();
+
+        Http::fake([
+            self::ENDPOINT => Http::sequence()
+                ->push([
+                    'error' => [
+                        'message' => 'Service temporarily unavailable',
+                    ],
+                ], 503)
+                ->push([
+                    'status' => 'completed',
+                    'output_text' => json_encode($expected),
+                ], 200),
+        ]);
+
+        $result = app(OpenAiProvider::class)->analyze(
+            $this->config(),
+            'Test prompt'
+        );
+
+        $this->assertSame($expected, $result);
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_stops_after_three_failed_attempts(): void
+    {
+        Http::fake([
+            self::ENDPOINT => Http::response([
+                'error' => [
+                    'message' => 'Service unavailable',
+                ],
+            ], 503),
+        ]);
+
+        try {
+            app(OpenAiProvider::class)->analyze(
+                $this->config(),
+                'Test prompt'
+            );
+
+            $this->fail('Expected an exception after three attempts.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString(
+                'HTTP 503',
+                $exception->getMessage()
+            );
+        }
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_does_not_retry_unauthorized_request(): void
+    {
+        Http::fake([
+            self::ENDPOINT => Http::response([
+                'error' => [
+                    'message' => 'Invalid API key',
+                ],
+            ], 401),
+        ]);
+
+        try {
+            app(OpenAiProvider::class)->analyze(
+                $this->config(),
+                'Test prompt'
+            );
+
+            $this->fail('Expected an unauthorized request exception.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString(
+                'HTTP 401',
+                $exception->getMessage()
+            );
+        }
+
+        Http::assertSentCount(1);
+    }
+
     private function config(
         array $parameters = [],
         string $apiKey = 'test-api-key'

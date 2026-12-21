@@ -4,7 +4,9 @@ namespace App\Services\AI\Providers;
 
 use App\Models\AiModelConfig;
 use App\Services\AI\Contracts\StructuredOutputProviderInterface;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use JsonException;
 use RuntimeException;
@@ -214,7 +216,27 @@ class OpenAiProvider implements StructuredOutputProviderInterface
         $request = Http::withToken($config->api_key)
             ->acceptJson()
             ->asJson()
-            ->timeout($timeout);
+            ->timeout($timeout)
+            ->retry(
+                3,
+                fn (int $attempt) => 200 * (2 ** ($attempt - 1)),
+                function ($exception): bool {
+                    if ($exception instanceof ConnectionException) {
+                        return true;
+                    }
+
+                    if ($exception instanceof RequestException) {
+                        return in_array(
+                            $exception->response->status(),
+                            [429, 500, 502, 503, 504],
+                            true
+                        );
+                    }
+
+                    return false;
+                },
+                throw: false
+            );
 
         /*
         |--------------------------------------------------------------------------
