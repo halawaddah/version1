@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\DTOs\UserStoryData;
+use App\Jobs\ProcessRiskAssessment;
 use App\Models\AiModelConfig;
 use App\Models\Integration;
 use App\Models\Permission;
@@ -12,9 +13,11 @@ use App\Models\RiskAssessment;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserStory;
+use App\Services\AI\LlmAnalysisService;
 use App\Services\AI\RiskAssessmentService;
 use App\Services\UserStorySyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -58,6 +61,7 @@ class RiskAssessmentControllerTest extends TestCase
             'slug' => 'user-story-risk-analysis',
             'is_active' => true,
         ]);
+
         $this->promptTemplate->versions()->create([
             'version' => 1,
             'content' => 'Analyze {{user_story_title}}',
@@ -105,27 +109,15 @@ class RiskAssessmentControllerTest extends TestCase
 
     public function test_authorized_user_can_run_assessment(): void
     {
+        Queue::fake();
+
         $user = $this->createUser(true);
 
-        $assessment = RiskAssessment::create([
-            'user_story_id' => $this->story->id,
-            'ai_model_config_id' => $this->aiModel->id,
-            'status' => 'completed',
-        ]);
-
+        // AI must not execute during the HTTP request.
         $this->mock(
-            RiskAssessmentService::class,
-            function ($mock) use ($user, $assessment) {
-                $mock->shouldReceive('analyze')
-                    ->once()
-                    ->withArgs(
-                        fn ($story, $userId, $modelId, $templateId) =>
-                            $story->id === $this->story->id
-                            && $userId === $user->id
-                            && $modelId === $this->aiModel->id
-                            && $templateId === $this->promptTemplate->id
-                    )
-                    ->andReturn($assessment);
+            LlmAnalysisService::class,
+            function ($mock) {
+                $mock->shouldNotReceive('analyze');
             }
         );
 
@@ -142,13 +134,51 @@ class RiskAssessmentControllerTest extends TestCase
                 ]
             );
 
+        $assessment = RiskAssessment::query()->sole();
+
+        $this->assertSame(
+            'processing',
+            $assessment->status
+        );
+
+        $this->assertSame(
+            $this->story->id,
+            $assessment->user_story_id
+        );
+
+        $this->assertSame(
+            $this->aiModel->id,
+            $assessment->ai_model_config_id
+        );
+
+        $this->assertSame(
+            $user->id,
+            $assessment->created_by
+        );
+
+        $this->assertSame(
+            $this->promptTemplate->latestVersion->id,
+            $assessment->prompt_template_version_id
+        );
+
+        Queue::assertPushed(
+            ProcessRiskAssessment::class,
+            fn (ProcessRiskAssessment $job) =>
+                $job->assessmentId === $assessment->id
+        );
+
+        Queue::assertPushed(
+            ProcessRiskAssessment::class,
+            1
+        );
+
         $response
             ->assertRedirect(
                 route('user-stories.show', $this->story)
             )
             ->assertSessionHas(
                 'success',
-                "Risk assessment #{$assessment->id} completed successfully."
+                "Risk assessment #{$assessment->id} queued for processing."
             );
     }
 
@@ -183,7 +213,7 @@ class RiskAssessmentControllerTest extends TestCase
             ),
             [
                 'ai_model_config_id' => $this->aiModel->id,
-                    'prompt_template_id' => $this->promptTemplate->id,
+                'prompt_template_id' => $this->promptTemplate->id,
             ]
         );
 
@@ -245,16 +275,20 @@ class RiskAssessmentControllerTest extends TestCase
 
     public function test_analysis_failure_returns_error_message(): void
     {
+        Queue::fake();
+
         $user = $this->createUser(true);
 
+        // This test now covers failure before queue dispatch.
+        // AI execution failures are handled by the queued job.
         $this->mock(
             RiskAssessmentService::class,
             function ($mock) {
-                $mock->shouldReceive('analyze')
+                $mock->shouldReceive('createPendingAssessment')
                     ->once()
                     ->andThrow(
                         new RuntimeException(
-                            'Simulated AI failure'
+                            'Simulated assessment creation failure'
                         )
                     );
             }
@@ -281,14 +315,21 @@ class RiskAssessmentControllerTest extends TestCase
                 'error',
                 'Risk assessment could not be completed. Please verify the AI configuration and try again.'
             );
+
+        Queue::assertNotPushed(ProcessRiskAssessment::class);
+
+        $this->assertDatabaseCount('risk_assessments', 0);
     }
+
     public function test_prompt_template_selection_is_required(): void
     {
         $user = $this->createUser(true);
+
         $response = $this->actingAs($user)->post(
             route('risk-assessments.store', $this->story),
             ['ai_model_config_id' => $this->aiModel->id]
         );
+
         $response->assertSessionHasErrors(['prompt_template_id']);
         $this->assertDatabaseCount('risk_assessments', 0);
     }
@@ -296,7 +337,9 @@ class RiskAssessmentControllerTest extends TestCase
     public function test_inactive_prompt_template_is_rejected(): void
     {
         $user = $this->createUser(true);
+
         $this->promptTemplate->update(['is_active' => false]);
+
         $response = $this->actingAs($user)->post(
             route('risk-assessments.store', $this->story),
             [
@@ -304,15 +347,20 @@ class RiskAssessmentControllerTest extends TestCase
                 'prompt_template_id' => $this->promptTemplate->id,
             ]
         );
+
         $response->assertSessionHasErrors(['prompt_template_id']);
     }
 
     public function test_template_with_no_versions_is_rejected(): void
     {
         $user = $this->createUser(true);
+
         $empty = PromptTemplate::create([
-            'name' => 'Empty Prompt', 'slug' => 'empty-prompt', 'is_active' => true,
+            'name' => 'Empty Prompt',
+            'slug' => 'empty-prompt',
+            'is_active' => true,
         ]);
+
         $response = $this->actingAs($user)->post(
             route('risk-assessments.store', $this->story),
             [
@@ -320,8 +368,8 @@ class RiskAssessmentControllerTest extends TestCase
                 'prompt_template_id' => $empty->id,
             ]
         );
+
         $response->assertSessionHasErrors(['prompt_template_id']);
         $this->assertDatabaseCount('risk_assessments', 0);
     }
-
 }

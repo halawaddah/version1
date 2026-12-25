@@ -18,11 +18,11 @@ class RiskAssessmentService
         private readonly PromptBuilder $promptBuilder,
         private readonly LlmAnalysisService $llmAnalysisService,
         private readonly RiskScoringService $riskScoringService,
-    ) {}
+    ) {
+    }
 
     /**
-     * Analyze a User Story using the selected active AI model
-     * and the latest version of the selected active prompt template.
+     * Preserve the existing synchronous analysis interface.
      */
     public function analyze(
         UserStory $userStory,
@@ -30,12 +30,28 @@ class RiskAssessmentService
         ?int $aiModelConfigId = null,
         ?int $promptTemplateId = null
     ): RiskAssessment {
-        /*
-        |--------------------------------------------------------------------------
-        | Resolve Active AI Configuration
-        |--------------------------------------------------------------------------
-        */
+        $assessment = $this->createPendingAssessment(
+            $userStory,
+            $initiatedBy,
+            $aiModelConfigId,
+            $promptTemplateId
+        );
 
+        return $this->processAssessment($assessment);
+    }
+
+    /**
+     * Create an assessment without calling the AI provider.
+     *
+     * The selected model and prompt version are stored immediately
+     * so a queued job uses the same configuration later.
+     */
+    public function createPendingAssessment(
+        UserStory $userStory,
+        ?int $initiatedBy = null,
+        ?int $aiModelConfigId = null,
+        ?int $promptTemplateId = null
+    ): RiskAssessment {
         $aiConfig = AiModelConfig::query()
             ->where('is_active', true)
             ->when(
@@ -50,18 +66,15 @@ class RiskAssessmentService
             );
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Resolve Active Prompt Template
-        |--------------------------------------------------------------------------
-        */
-
         $promptTemplate = PromptTemplate::query()
             ->where('is_active', true)
             ->when(
                 $promptTemplateId !== null,
                 fn ($query) => $query->whereKey($promptTemplateId),
-                fn ($query) => $query->where('slug', 'user-story-risk-analysis')
+                fn ($query) => $query->where(
+                    'slug',
+                    'user-story-risk-analysis'
+                )
             )
             ->with('latestVersion')
             ->first();
@@ -80,17 +93,7 @@ class RiskAssessmentService
             );
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Create Assessment Record
-        |--------------------------------------------------------------------------
-        |
-        | Create a new assessment for every analysis request.
-        | Previous assessments are preserved.
-        |
-        */
-
-        $assessment = RiskAssessment::create([
+        return RiskAssessment::create([
             'user_story_id' => $userStory->id,
             'ai_model_config_id' => $aiConfig->id,
             'prompt_template_version_id' => $promptVersion->id,
@@ -98,39 +101,66 @@ class RiskAssessmentService
             'status' => 'processing',
             'created_by' => $initiatedBy,
         ]);
+    }
+
+    /**
+     * Process an existing assessment.
+     *
+     * This method does not create another assessment record.
+     */
+    public function processAssessment(
+        RiskAssessment $assessment
+    ): RiskAssessment {
+        $assessment->refresh();
+
+        if ($assessment->status === 'completed') {
+            return $this->loadAssessmentRelations($assessment);
+        }
+
+        if ($assessment->status !== 'processing') {
+            throw new RuntimeException(
+                'Only processing risk assessments can be analyzed.'
+            );
+        }
+
+        $assessment->loadMissing([
+            'userStory',
+            'aiModelConfig',
+            'promptTemplateVersion',
+        ]);
+
+        $userStory = $assessment->userStory;
+        $aiConfig = $assessment->aiModelConfig;
+        $promptVersion = $assessment->promptTemplateVersion;
 
         try {
-            /*
-            |--------------------------------------------------------------------------
-            | Build Final Prompt
-            |--------------------------------------------------------------------------
-            |
-            | All risk detection and scoring instructions
-            | are defined in the selected prompt version.
-            |
-            */
+            if (! $userStory) {
+                throw new RuntimeException(
+                    'The assessment user story is unavailable.'
+                );
+            }
+
+            if (! $aiConfig) {
+                throw new RuntimeException(
+                    'The assessment AI model configuration is unavailable.'
+                );
+            }
+
+            if (! $promptVersion) {
+                throw new RuntimeException(
+                    'The assessment prompt version is unavailable.'
+                );
+            }
 
             $prompt = $this->promptBuilder->build(
                 $userStory,
                 $promptVersion
             );
 
-            /*
-            |--------------------------------------------------------------------------
-            | Send to Selected LLM
-            |--------------------------------------------------------------------------
-            */
-
             $result = $this->llmAnalysisService->analyze(
                 $aiConfig,
                 $prompt
             );
-
-            /*
-            |--------------------------------------------------------------------------
-            | Persist Validated Analysis
-            |--------------------------------------------------------------------------
-            */
 
             DB::transaction(function () use (
                 $assessment,
@@ -143,14 +173,11 @@ class RiskAssessmentService
                     'analyzed_at' => now(),
                 ]);
 
-                /*
-                |--------------------------------------------------------------------------
-                | Store Identified Risks
-                |--------------------------------------------------------------------------
-                */
-
                 foreach ($result['identified_risks'] as $risk) {
-                    $scoring = isset($risk['probability'], $risk['impact'])
+                    $scoring = isset(
+                        $risk['probability'],
+                        $risk['impact']
+                    )
                         ? $this->riskScoringService->assess(
                             $risk['probability'],
                             $risk['impact']
@@ -165,46 +192,49 @@ class RiskAssessmentService
                     $assessment->findings()->create([
                         'type' => $risk['type'],
                         'description' => $risk['description'],
-                        'technical_details' => $risk['technical_details'] ?? null,
-                        'scoring_evidence' => $risk['scoring_evidence'] ?? null,
+                        'technical_details' =>
+                            $risk['technical_details'] ?? null,
+                        'scoring_evidence' =>
+                            $risk['scoring_evidence'] ?? null,
                         ...$scoring,
                     ]);
                 }
 
-                /*
-                |--------------------------------------------------------------------------
-                | Store Six Risk Dimensions
-                |--------------------------------------------------------------------------
-                */
-
-                foreach (RiskDimensionResult::DIMENSIONS as $dimension) {
+                foreach (
+                    RiskDimensionResult::DIMENSIONS as $dimension
+                ) {
                     $assessment->dimensionResults()->create([
                         'dimension' => $dimension,
-                        'analysis' => $result['risk_dimensions'][$dimension],
+                        'analysis' =>
+                            $result['risk_dimensions'][$dimension],
                     ]);
                 }
             });
 
-            return $assessment->fresh([
-                'userStory.project',
-                'aiModelConfig',
-                'promptTemplateVersion.promptTemplate',
-                'findings',
-                'dimensionResults',
-                'creator',
-            ]);
+            return $this->loadAssessmentRelations($assessment);
         } catch (Throwable $exception) {
-            /*
-            |--------------------------------------------------------------------------
-            | Mark Failed Assessment
-            |--------------------------------------------------------------------------
-            */
-
             $assessment->update([
                 'status' => 'failed',
             ]);
 
             throw $exception;
         }
+    }
+
+    /**
+     * Return the assessment with the relations expected
+     * by existing application code.
+     */
+    private function loadAssessmentRelations(
+        RiskAssessment $assessment
+    ): RiskAssessment {
+        return $assessment->fresh([
+            'userStory.project',
+            'aiModelConfig',
+            'promptTemplateVersion.promptTemplate',
+            'findings',
+            'dimensionResults',
+            'creator',
+        ]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessRiskAssessment;
 use App\Models\AiModelConfig;
 use App\Models\Project;
 use App\Models\PromptTemplate;
@@ -68,7 +69,10 @@ class RiskAssessmentController extends Controller
     }
 
     /**
-     * Run an AI risk assessment using the selected active model.
+     * Queue an AI risk assessment using the selected active model.
+     *
+     * The HTTP request creates a pending assessment and dispatches
+     * a background job. AI analysis runs separately in the worker.
      */
     public function store(
         Request $request,
@@ -97,19 +101,42 @@ class RiskAssessmentController extends Controller
             ])->withInput();
         }
 
+        $assessment = null;
+
         try {
-            $assessment = $riskAssessmentService->analyze(
+            // Create the assessment without executing AI.
+            // This locks the selected model and prompt version.
+            $assessment = $riskAssessmentService->createPendingAssessment(
                 $userStory,
                 auth()->id(),
                 (int) $validated['ai_model_config_id'],
                 (int) $validated['prompt_template_id']
             );
 
+            // Queue the existing assessment for background processing.
+            ProcessRiskAssessment::dispatch($assessment->id);
+
             return redirect()
                 ->route('user-stories.show', $userStory)
-                ->with('success', "Risk assessment #{$assessment->id} completed successfully.");
+                ->with(
+                    'success',
+                    "Risk assessment #{$assessment->id} queued for processing."
+                );
         } catch (Throwable $exception) {
             report($exception);
+
+            // Avoid leaving a permanently pending assessment
+            // if the job could not be dispatched.
+            if ($assessment !== null) {
+                try {
+                    RiskAssessment::query()
+                        ->whereKey($assessment->id)
+                        ->where('status', 'processing')
+                        ->update(['status' => 'failed']);
+                } catch (Throwable $statusException) {
+                    report($statusException);
+                }
+            }
 
             return redirect()
                 ->route('user-stories.show', $userStory)
