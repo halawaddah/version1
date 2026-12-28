@@ -211,19 +211,28 @@ class RiskAssessmentServiceTest extends TestCase
         $analysis = $this->validAnalysis();
         $analysis['identified_risks'][0]['probability'] = 4;
         $analysis['identified_risks'][0]['impact'] = 5;
-        $analysis['identified_risks'][0]['scoring_evidence'] = 'The user story lacks specified failure handling.';
+        $analysis['identified_risks'][0]['scoring_evidence'] =
+            'The user story lacks specified failure handling.';
 
-        $this->mock(LlmAnalysisService::class, function ($mock) use ($analysis) {
-            $mock->shouldReceive('analyze')->once()->andReturn($analysis);
-        });
+        $this->mock(
+            LlmAnalysisService::class,
+            function ($mock) use ($analysis) {
+                $mock->shouldReceive('analyze')
+                    ->once()
+                    ->andReturn($analysis);
+            }
+        );
 
-        $assessment = app(RiskAssessmentService::class)->analyze($this->story);
+        $assessment = app(RiskAssessmentService::class)
+            ->analyze($this->story);
+
         $finding = $assessment->findings->first();
 
         $this->assertSame(4, $finding->probability);
         $this->assertSame(5, $finding->impact);
         $this->assertSame(20, $finding->risk_score);
         $this->assertSame('Critical', $finding->severity);
+
         $this->assertDatabaseHas('risk_findings', [
             'id' => $finding->id,
             'risk_score' => 20,
@@ -234,7 +243,10 @@ class RiskAssessmentServiceTest extends TestCase
     public function test_legacy_unscored_findings_remain_unscored(): void
     {
         $this->mockAnalysis();
-        $assessment = app(RiskAssessmentService::class)->analyze($this->story);
+
+        $assessment = app(RiskAssessmentService::class)
+            ->analyze($this->story);
+
         $finding = $assessment->findings->first();
 
         $this->assertNull($finding->probability);
@@ -346,6 +358,88 @@ class RiskAssessmentServiceTest extends TestCase
         $this->assertDatabaseCount('risk_dimension_results', 0);
     }
 
+    /**
+     * NFR-03.1: Verify transaction rollback when persistence
+     * fails after some results have already been inserted.
+     */
+    public function test_transaction_rolls_back_all_results_when_dimension_persistence_fails(): void
+    {
+        $this->mockAnalysis();
+
+        $dimensionInsertions = 0;
+        $failureTriggered = false;
+
+        // Simulate a database persistence failure when saving
+        // the second dimension, after the first dimension
+        // and the risk finding have been inserted.
+        RiskDimensionResult::creating(
+            function (RiskDimensionResult $result) use (
+                &$dimensionInsertions,
+                &$failureTriggered
+            ): void {
+                $dimensionInsertions++;
+
+                if ($dimensionInsertions === 2) {
+                    $failureTriggered = true;
+
+                    throw new RuntimeException(
+                        'Simulated dimension persistence failure'
+                    );
+                }
+            }
+        );
+
+        try {
+            app(RiskAssessmentService::class)
+                ->analyze(
+                    $this->story,
+                    null,
+                    $this->aiConfig->id
+                );
+
+            $this->fail(
+                'Expected persistence failure was not thrown.'
+            );
+        } catch (RuntimeException $exception) {
+            $this->assertSame(
+                'Simulated dimension persistence failure',
+                $exception->getMessage()
+            );
+        }
+
+        $this->assertTrue(
+            $failureTriggered,
+            'The failure must occur during dimension persistence.'
+        );
+
+        $this->assertSame(
+            2,
+            $dimensionInsertions
+        );
+
+        $assessment = RiskAssessment::query()
+            ->where('user_story_id', $this->story->id)
+            ->sole();
+
+        // The assessment record remains for traceability.
+        $this->assertDatabaseCount('risk_assessments', 1);
+        $this->assertSame('failed', $assessment->status);
+
+        // The completed state and AI metadata must roll back.
+        $this->assertNull($assessment->raw_response);
+        $this->assertNull($assessment->ai_explanation);
+        $this->assertNull($assessment->analyzed_at);
+
+        // No partially inserted findings or dimensions may remain.
+        $this->assertDatabaseMissing('risk_findings', [
+            'risk_assessment_id' => $assessment->id,
+        ]);
+
+        $this->assertDatabaseMissing('risk_dimension_results', [
+            'risk_assessment_id' => $assessment->id,
+        ]);
+    }
+
     public function test_it_rejects_an_inactive_prompt_template(): void
     {
         $this->template->update([
@@ -361,6 +455,7 @@ class RiskAssessmentServiceTest extends TestCase
             $this->assertDatabaseCount('risk_assessments', 0);
         }
     }
+
     public function test_it_uses_selected_template_and_its_latest_version(): void
     {
         $selected = PromptTemplate::create([
@@ -368,34 +463,74 @@ class RiskAssessmentServiceTest extends TestCase
             'slug' => 'security-prompt',
             'is_active' => true,
         ]);
-        $selected->versions()->create(['version' => 1, 'content' => 'Old prompt']);
+
+        $selected->versions()->create([
+            'version' => 1,
+            'content' => 'Old prompt',
+        ]);
+
         $newVersion = $selected->versions()->create([
             'version' => 2,
             'content' => 'Security template: {{user_story_title}}',
         ]);
-        $this->mock(LlmAnalysisService::class, function ($mock) {
-            $mock->shouldReceive('analyze')->once()
-                ->withArgs(fn ($config, $prompt) => str_contains($prompt, 'Security template: Secure User Login'))
-                ->andReturn($this->validAnalysis());
-        });
-        $assessment = app(RiskAssessmentService::class)->analyze(
-            $this->story, null, $this->aiConfig->id, $selected->id
+
+        $this->mock(
+            LlmAnalysisService::class,
+            function ($mock) {
+                $mock->shouldReceive('analyze')
+                    ->once()
+                    ->withArgs(
+                        fn ($config, $prompt) =>
+                            str_contains(
+                                $prompt,
+                                'Security template: Secure User Login'
+                            )
+                    )
+                    ->andReturn($this->validAnalysis());
+            }
         );
-        $this->assertSame($newVersion->id, $assessment->prompt_template_version_id);
+
+        $assessment = app(RiskAssessmentService::class)->analyze(
+            $this->story,
+            null,
+            $this->aiConfig->id,
+            $selected->id
+        );
+
+        $this->assertSame(
+            $newVersion->id,
+            $assessment->prompt_template_version_id
+        );
+
         $this->assertSame(2, $assessment->prompt_version);
-        $this->assertSame($selected->id, $assessment->promptTemplateVersion->prompt_template_id);
+
+        $this->assertSame(
+            $selected->id,
+            $assessment->promptTemplateVersion->prompt_template_id
+        );
     }
 
     public function test_it_rejects_an_inactive_selected_template(): void
     {
         $selected = PromptTemplate::create([
-            'name' => 'Inactive Prompt', 'slug' => 'inactive-prompt', 'is_active' => false,
+            'name' => 'Inactive Prompt',
+            'slug' => 'inactive-prompt',
+            'is_active' => false,
         ]);
-        $selected->versions()->create(['version' => 1, 'content' => 'Unused']);
+
+        $selected->versions()->create([
+            'version' => 1,
+            'content' => 'Unused',
+        ]);
+
         $this->expectException(RuntimeException::class);
+
         try {
             app(RiskAssessmentService::class)->analyze(
-                $this->story, null, $this->aiConfig->id, $selected->id
+                $this->story,
+                null,
+                $this->aiConfig->id,
+                $selected->id
             );
         } finally {
             $this->assertDatabaseCount('risk_assessments', 0);
@@ -405,16 +540,22 @@ class RiskAssessmentServiceTest extends TestCase
     public function test_it_rejects_selected_template_without_versions(): void
     {
         $selected = PromptTemplate::create([
-            'name' => 'Empty Prompt', 'slug' => 'empty-prompt', 'is_active' => true,
+            'name' => 'Empty Prompt',
+            'slug' => 'empty-prompt',
+            'is_active' => true,
         ]);
+
         $this->expectException(RuntimeException::class);
+
         try {
             app(RiskAssessmentService::class)->analyze(
-                $this->story, null, $this->aiConfig->id, $selected->id
+                $this->story,
+                null,
+                $this->aiConfig->id,
+                $selected->id
             );
         } finally {
             $this->assertDatabaseCount('risk_assessments', 0);
         }
     }
-
 }

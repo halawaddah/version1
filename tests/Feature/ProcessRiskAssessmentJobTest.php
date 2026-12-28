@@ -145,6 +145,42 @@ class ProcessRiskAssessmentJobTest extends TestCase
         );
 
         $this->assertNotNull($assessment->analyzed_at);
+
+        // NFR-03.2: Verify idempotency after successful processing.
+        $originalFindingIds = $assessment->findings
+            ->pluck('id')
+            ->all();
+
+        $originalDimensionIds = $assessment->dimensionResults
+            ->pluck('id')
+            ->all();
+
+        $originalAnalyzedAt = $assessment->analyzed_at;
+
+        // A second execution must not call AI again or duplicate records.
+        app()->call([$job, 'handle']);
+
+        $assessment->refresh();
+
+        $this->assertSame('completed', $assessment->status);
+        $this->assertDatabaseCount('risk_assessments', 1);
+        $this->assertDatabaseCount('risk_findings', 1);
+        $this->assertDatabaseCount('risk_dimension_results', 6);
+
+        $this->assertSame(
+            $originalFindingIds,
+            $assessment->findings->pluck('id')->all()
+        );
+
+        $this->assertSame(
+            $originalDimensionIds,
+            $assessment->dimensionResults->pluck('id')->all()
+        );
+
+        $this->assertEquals(
+            $originalAnalyzedAt,
+            $assessment->analyzed_at
+        );
     }
 
     public function test_ai_failure_marks_assessment_failed_without_partial_results(): void
